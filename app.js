@@ -375,7 +375,7 @@ new ResizeObserver(() => { if (ens.state === 'ok') ensRender(); }).observe($('en
 function update() {
   if (!city || !city.data) return;
   const w = +$('warming').value;
-  $('warmOut').textContent = w ? `+${w} °C, same humidity` : `Today's climate`;
+  $('warmOut').textContent = w ? `+${w} °C warmer, same humidity` : `Today's climate`;
   hours = H.enrich(city.data.hourly, city.data.elevation, w);
   // Summaries look ahead only, so "safest time today" never points at an hour that has passed.
   const ahead = hours.filter((h) => !now || h.time >= now.time.slice(0, 13));
@@ -692,7 +692,7 @@ function drawSurf() {
   sc.setLineDash([f(3), f(4)]); sc.strokeStyle = 'rgba(255,255,255,.75)'; sc.lineWidth = f(1.5); line(foot, top); sc.setLineDash([]);
   sc.beginPath(); sc.arc(top[0], top[1], f(8), 0, 7); sc.fillStyle = '#fff'; sc.fill(); sc.lineWidth = f(3); sc.strokeStyle = '#0d0709'; sc.stroke();
   const flip = top[0] + f(innerWidth < 640 ? 130 : 170) > W;
-  text(`${f1(tw)}° wet-bulb`, top[0] + f(flip ? -14 : 14), top[1] + f(5), flip ? 'right' : 'left', INK(), 20);
+  text(`${f1(tw)}°${innerWidth < 380 ? '' : ' wet-bulb'}`, top[0] + f(flip ? -14 : 14), top[1] + f(5), flip ? 'right' : 'left', INK(), 20);
 }
 let raf3 = 0, last3 = 0, seen3 = false;
 const is3d = () => $('viz').classList.contains('is3d');

@@ -90,7 +90,7 @@ const POSE = {
   cover() {
     const c = home();
     return tall
-      ? { x: W * 0.5, y: H * (phone ? 0.99 : 0.955), r: W * (phone ? 0.66 : 0.63), q: looking(c.lat - 30, c.lon - 8), tw: heat.cover, rods: 1, flag: c }
+      ? { x: W * 0.5, y: H * (phone ? (H < 700 ? 1.12 : 0.99) : 0.955), r: W * (phone ? 0.66 : 0.63), q: looking(c.lat - 30, c.lon - 8), tw: heat.cover, rods: 1, flag: c }
       : { x: W * 0.83, y: H * 0.58, r: H * 0.56, q: looking(c.lat - 8, c.lon + 12), tw: heat.cover, rods: 1, flag: c };
   },
   horizon(c) {
@@ -104,13 +104,13 @@ const POSE = {
   rank() {
     const c = rankCity || home();
     return tall
-      ? { x: W * (phone ? 1.12 : 1), y: H * 0.64, r: W * 0.56, q: looking(c.lat - 6, c.lon + 22), tw: heat.rank, rods: 1, flag: c }
+      ? { x: W * (phone ? 1.12 : 1), y: H * (phone && H < 700 ? 0.92 : 0.64), r: W * 0.56, q: looking(c.lat - 6, c.lon + 22), tw: heat.rank, rods: 1, flag: c }
       : { x: W * 0.87, y: H * 0.6, r: H * 0.52, q: looking(c.lat - 6, c.lon + 14), tw: heat.rank, rods: 1, flag: c };
   },
   city() {
     const c = home();
     return tall
-      ? { x: W * 0.5, y: H * 1.1, r: W * (phone ? 1.02 : 0.92), q: looking(c.lat - 27, c.lon + 4), tw: heat.city, rods: 1, flag: c }
+      ? { x: W * 0.5, y: H * (phone && H < 700 ? 1.3 : 1.1), r: W * (phone ? 1.02 : 0.92), q: looking(c.lat - 27, c.lon + 4), tw: heat.city, rods: 1, flag: c }
       : { x: W * 0.98, y: H * 0.82, r: H * 0.72, q: looking(c.lat - 14, c.lon + 18), tw: heat.city, rods: 1, flag: c };
   },
   tools() {
@@ -398,7 +398,7 @@ function frame(t) {
   if (gl) { const s = P.open > 0.98 ? '' : smooth(0.75, 1, P.open).toFixed(2), a = $('ascii').style; if (a.opacity !== s) a.opacity = s; } // the characters arrive when the map lies flat
   // The big number stands still in the window and only shows while its horizon does.
   const w = where(scrollY), gA = keys[w.i].mark, gB = keys[w.j].mark;
-  root.classList.toggle('g-off', !(gA && (gB || w.t < 0.1) && $('status').getBoundingClientRect().bottom < 70));
+  root.classList.toggle('g-off', !(((gA && (gB || w.t < 0.1)) || (gB && w.t > 0.8)) && $('status').getBoundingClientRect().bottom < 70));
   paintSky(P.sky);
   const s = [P.x, P.y, P.r, ...q, P.veil, P.open, P.rods, P.arcs, P.mapH || 0].map((v) => v.toFixed(4)).join() + skyWas + rodList.length + (P.flag ? P.flag.name + P.flag.tw : '');
   if (s !== sig) {

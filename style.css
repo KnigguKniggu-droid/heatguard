@@ -257,4 +257,5 @@ footer { background: #0e0218; color: #fff; padding: 48px var(--pad) 48px; font-s
   .g-seg { padding-left: 4px; } .g-seg b { font-size: 11px; writing-mode: vertical-rl; transform: rotate(180deg); } .gauge { height: 130px; } .gauge em { font-size: 13px; }
   .figs.small span { font-size: 14px; } .read span { font-size: 14px; } .scale { grid-template-columns: repeat(3, 1fr); } .col .yr { font-size: 11px; left: 2px; } .col .v { left: 2px; }
 }
+@media (max-width: 359px) { .arc { font-size: 12px; } #find input { font-size: 30px; } .bar .who, .bar.mid .who { left: 10px; font-size: 14px; } .bar.big .who { font-size: 21px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
