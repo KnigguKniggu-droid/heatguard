@@ -52,3 +52,10 @@
   .globe:not(.g-static) .g-list { bottom: 88px; }
   .globe:not(.g-static) .g-note { bottom: 96px; max-width: 24ch; }
 }
+/* Full-strength heat colour: the dark Earth stands on a field of the live city's own colour. */
+.g-stick { background: radial-gradient(ellipse 70% 80% at 70% 50%, color-mix(in srgb, var(--g) 78%, #ffd27a) 0%, var(--g) 48%, color-mix(in srgb, var(--g) 86%, #7a1206) 100%); }
+.globe .g-copy h2, .globe .g-num, .globe .g-city { color: #1a0905; text-shadow: none; }
+.globe .g-sub, .globe .g-note { color: #1a0905; text-shadow: none; font-weight: 600; }
+.g-list button { color: #1a0905; border-top-color: rgba(26,9,5,.35); }
+.g-list button[aria-current="true"] { color: #1a0905; border-top-color: #1a0905; }
+.g-list button:focus-visible { outline-color: #1a0905; }

@@ -463,3 +463,14 @@ section h2#headline { font-size: clamp(40px, 6.2vw, 100px); max-width: 16ch; let
   #field .field-head h2, #ranking .rank-head h2 { font-size: clamp(44px, 4.8vw, 92px); max-width: 16ch; margin-bottom: 12px; }
   #field, #ranking { padding-top: 96px; }
 }
+
+/* The projection stands on full heat colour, with dark bars. */
+#future { background: linear-gradient(180deg, #f08a3c, #e2571f); color: #1a0905; }
+#future::before { display: none; }
+#future h2, #future .lede, #future .place, #future .note, #future .mute, #future .key, #future .key em, #future .cols, #future .cols * { color: #1a0905; }
+.hero h1 { font-size: clamp(60px, 8.6vw, 168px); }
+.hero-glow { filter: saturate(1.6) brightness(1.5); }
+#future .col .bar-hi, #future .k-hi { background: #1a0905 !important; opacity: 1; box-shadow: none; }
+#future .col .bar-sev, #future .k-sev { background: #fff3dc !important; }
+#future .cols { border-bottom-color: #1a0905; }
+@media (min-width: 1000px) { #future h2 { font-size: clamp(44px, 5.4vw, 96px); max-width: 18ch; } }
