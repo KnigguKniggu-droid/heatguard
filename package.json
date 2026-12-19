@@ -3,5 +3,5 @@
   "version": "1.0.0",
   "private": true,
   "description": "Live wet-bulb heat-risk web app",
-  "scripts": { "start": "python -m http.server 8765", "test": "node --test test/heat.test.js" }
+  "scripts": { "start": "python -m http.server 8765", "test": "node --test test/*.test.js" }
 }
