@@ -897,31 +897,19 @@ async function extras(c) {
 }
 
 // ---------- Climate projection (CMIP6 via Open-Meteo Climate API) ----------
+let savedClimate;
 async function projection(c) {
   $('futTitle').textContent = 'Loading 90 years of climate model data…';
   $('futSub').textContent = ''; $('cols').innerHTML = ''; $('futNote').textContent = '';
   const key = `hgp:${c.lat.toFixed(2)},${c.lon.toFixed(2)}`;
   let dec = null;
   try { dec = JSON.parse(localStorage.getItem(key)); } catch (e) {}
+  // The model run never changes, so the 50 cities ship as a saved file. Any other place asks the climate service.
+  if (!dec) dec = (await (savedClimate ||= fetch('climate.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}))))[key.slice(4)] || null;
   if (!dec) {
     try {
       const d = (await getJSON(`${CLIM}?latitude=${c.lat}&longitude=${c.lon}&start_date=1960-01-01&end_date=2049-12-31&models=EC_Earth3P_HR&daily=temperature_2m_max,relative_humidity_2m_min`, 0, near('climate', c))).daily;
-      const yrs = {};
-      d.time.forEach((t, i) => {
-        const T = d.temperature_2m_max[i], R = d.relative_humidity_2m_min[i];
-        if (T == null || R == null) return;
-        const y = (yrs[t.slice(0, 4)] ||= { hi: 0, sev: 0, max: -99 });
-        const tw = H.wetBulb(T, R);
-        if (tw >= 26) y.hi++;
-        if (tw >= 28) y.sev++;
-        if (tw > y.max) y.max = tw;
-      });
-      dec = [];
-      for (let s = 1960; s < 2050; s += 10) {
-        const ys = Object.entries(yrs).filter(([y]) => +y >= s && +y < s + 10).map(([, v]) => v);
-        if (!ys.length) continue;
-        dec.push({ s, hi: ys.reduce((a, v) => a + v.hi, 0) / ys.length, sev: ys.reduce((a, v) => a + v.sev, 0) / ys.length, max: Math.max(...ys.map((v) => v.max)) });
-      }
+      dec = HG_CLIMATE.decades(d, H);
       try { localStorage.setItem(key, JSON.stringify(dec)); } catch (e) {}
     } catch (e) {
       if (city === c) $('futTitle').textContent = `Climate projection unavailable right now (${e.message}).`;

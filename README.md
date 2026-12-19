@@ -22,7 +22,7 @@ Built for STEM For Tomorrow 2026.
 
 `heat.js` solves the psychrometric equation by bisection, using Bolton (1980) saturation vapour pressure and live surface pressure. Stull (2011) is an independent cross-check. It also computes the NWS heat index and a shade WBGT estimate.
 
-`ensemble.js` applies the same equation to every ensemble run. `api/world.js` is a small Vercel function that caches weather responses for all visitors. It accepts only known request types and validated coordinates. If it is missing or fails, the app calls Open-Meteo directly, then falls back to saved data.
+`ensemble.js` applies the same equation to every ensemble run. `api/world.js` is a small Vercel function that caches weather responses for all visitors. It accepts only known request types and validated coordinates. `climate.json` holds saved climate projections for the sampled cities, built by `scripts/build-climate.js`. If the function is missing or fails, the app calls Open-Meteo directly, then falls back to saved data.
 
 Reference limits: 31 °C measured in healthy young adults (Vecellio et al. 2022) and 35 °C theoretical (Sherwood and Huber 2010). The risk bands are HeatGuard's own.
 
@@ -35,7 +35,7 @@ No build step and no API keys.
 
 ## Data and libraries
 
-Open-Meteo (forecast, ensemble, geocoding, air quality, climate; CC BY 4.0), BigDataCloud reverse geocoding, Esri World Dark Gray basemap, Natural Earth land outline, Three.js 0.180.0, Leaflet 1.9.4, Lenis 1.3.32, and the Bricolage Grotesque and JetBrains Mono fonts.
+Open-Meteo (forecast, ensemble, geocoding, air quality, climate; CC BY 4.0), BigDataCloud reverse geocoding, Esri World Dark Gray basemap, Natural Earth land outline, Three.js 0.180.0, Leaflet 1.9.4, Lenis 1.3.32, and the Special Gothic and JetBrains Mono fonts.
 
 ## AI assistance
 
