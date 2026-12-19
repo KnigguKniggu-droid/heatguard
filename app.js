@@ -1067,3 +1067,83 @@ function worldFail(e) {
   await pick(top || CITIES.find((c) => c.name === 'Rio de Janeiro'));
 })();
 }
+
+/* ---------- UI layer: phone tab bar, live headline numbers, week ripple, springy needle ---------- */
+(function uiLayer() {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  // 1. Phone section bar built from the existing nav links.
+  const nav = document.getElementById('nav');
+  if (nav) {
+    const bar = document.createElement('nav');
+    bar.className = 'tabbar'; bar.setAttribute('aria-label', 'Sections');
+    bar.innerHTML = nav.innerHTML;
+    document.body.appendChild(bar);
+    const sync = () => {
+      const cur = nav.querySelector('a[aria-current]'), h = cur && cur.getAttribute('href');
+      bar.querySelectorAll('a').forEach((a) => { if (a.getAttribute('href') === h) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+      const on = bar.querySelector('a[aria-current]'); if (on && bar.scrollWidth > bar.clientWidth) bar.scrollTo({ left: on.offsetLeft - 24, behavior: reduce.matches ? 'auto' : 'smooth' });
+    };
+    new MutationObserver(sync).observe(nav, { attributes: true, subtree: true, attributeFilter: ['aria-current'] });
+    sync();
+  }
+  // 2. One oversized live number per section, read from values the page already shows.
+  const num = (t, re) => { const m = (t || '').match(re || /-?\d+(?:\.\d+)?/); return m ? m[0] : ''; };
+  const specs = [
+    ['field', '#fieldSub', (t) => num(t, /Highest: (-?\d+(?:\.\d+)?)/) && num(t, /Highest: (-?\d+(?:\.\d+)?)/).replace('Highest: ', ''), 'hottest point on Earth, wet-bulb'],
+    ['ranking', '#rankSub', (t) => num(t), 'wet-bulb at the top of the ranking'],
+  ];
+  specs.forEach(([id, sel, fn, cap]) => {
+    const sec = document.getElementById(id); if (!sec) return;
+    const box = document.createElement('div'); box.className = 'bignum'; box.setAttribute('aria-hidden', 'true');
+    box.innerHTML = '<b></b><span></span>'; box.lastChild.textContent = cap;
+    const host = sec.querySelector('.wrap'); (host || sec).prepend(box);
+    const b = box.firstChild;
+    const read = () => {
+      const el = document.querySelector(sel); let v = el ? fn(el.textContent) : '';
+      if (id === 'field' && el) { const m = el.textContent.match(/Highest: (-?\d+(?:\.\d+)?)/); v = m ? m[1] : ''; }
+      const vv = v + (id === 'future' ? '' : '°'); if (v && b.textContent !== vv) { b.textContent = vv; box.classList.remove('tick'); void box.offsetWidth; box.classList.add('tick'); }
+      box.hidden = !v;
+    };
+    read();
+    const src = document.querySelector(sel);
+    if (src) new MutationObserver(read).observe(src.parentNode || src, { childList: true, characterData: true, subtree: true });
+    setInterval(read, 2500);
+  });
+  // 3. Week ripple: distance from the current hour sets each cell's delay.
+  const week = document.getElementById('week');
+  if (week) {
+    const ripple = () => {
+      const rows = [...week.querySelectorAll('.wk-row')].filter((r) => r.querySelector('.wk-cells i[data-i]'));
+      let nr = 0, nc = 0;
+      rows.forEach((r, ri) => [...r.querySelectorAll('.wk-cells i')].forEach((c, ci) => { if (c.classList.contains('now')) { nr = ri; nc = ci; } }));
+      rows.forEach((r, ri) => [...r.querySelectorAll('.wk-cells i')].forEach((c, ci) => { c.style.setProperty('--rd', Math.hypot(ci - nc, (ri - nr) * 2.4).toFixed(2)); }));
+    };
+    new MutationObserver(ripple).observe(week, { childList: true });
+    ripple();
+  }
+  // 4. Springy gauge needle (the existing marker dot rides on it).
+  const g = document.getElementById('gauge');
+  if (g) {
+    let last = null, busy = false;
+    const spring = 'linear(0, .32 6%, .82 13%, 1.14 21%, 1.2 27%, 1.08 38%, .97 50%, .99 62%, 1.01 76%, 1)';
+    const place = () => {
+      if (busy) return; const dot = g.querySelector('circle[r="13"]'); if (!dot) return;
+      busy = true;
+      const cx = 120, cy = 124, x = +dot.getAttribute('cx'), y = +dot.getAttribute('cy');
+      const a = Math.atan2(cy - y, x - cx) * 180 / Math.PI; // degrees, 180 = left end
+      const ns = 'http://www.w3.org/2000/svg', n = document.createElementNS(ns, 'line');
+      n.setAttribute('class', 'needle'); n.setAttribute('x1', cx + (x - cx) * .62); n.setAttribute('y1', cy + (y - cy) * .62); n.setAttribute('x2', x); n.setAttribute('y2', y);
+      g.insertBefore(n, dot);
+      
+      const from = last == null ? 180 : last;
+      if (!reduce.matches && Math.abs(from - a) > 0.2) {
+        const kf = [{ transform: `rotate(${from - a}deg)` }, { transform: 'rotate(0deg)' }];
+        const o = { duration: 1300, easing: spring, fill: 'none' };
+        [n, dot].forEach((el) => { el.style.transformOrigin = `${cx}px ${cy}px`; el.animate(kf, o); });
+      }
+      last = a; setTimeout(() => { busy = false; }, 0);
+    };
+    new MutationObserver(() => { if (!busy) place(); }).observe(g, { childList: true });
+    place();
+  }
+})();
