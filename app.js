@@ -190,7 +190,7 @@ async function loadWorld() {
   const pos = (v) => Math.max(2, Math.min(100, ((v - 14) / (36 - 14)) * 100));
   $('rank').innerHTML = ranked.map((c, i) => `
     <button class="bar${i < 3 ? ' big' : i < 12 ? ' mid' : ''}" type="button" data-name="${esc(c.name)}" aria-label="${i + 1}. ${esc(c.name)}, ${esc(c.country)}, ${f1(c.tw)} degrees wet-bulb, ${c.tw < 31 ? `${f1(31 - c.tw)} degrees under 31` : 'over 31'}">
-      <span class="fill" style="width:${pos(c.tw)}%;--tip:${rampCss(c.tw)}"></span><span class="who"><b>${f1(c.tw)}°</b><span>${esc(c.name)}<small>${esc(c.country)}</small></span></span><small class="gap">${c.tw < 31 ? `${f1(31 - c.tw)}° to 31°` : 'over 31°'}</small>
+      <span class="fill" style="width:${pos(c.tw)}%;--tip:${rampCss(c.tw)}"></span>${[0, 1].map((k) => `<span class="${k ? 'deep' : ''}" ${k ? `style="width:max(0px, calc(${pos(c.tw)}% - var(--end)))"` : ''}><span class="who"><b>${f1(c.tw)}°</b><span>${esc(c.name)}<small>${esc(c.country)}</small></span></span></span>`).join('')}
     </button>`).join('');
   document.querySelector('.rank-body').style.setProperty('--p31', pos(31) + '%');
   document.querySelector('.rank-body').style.setProperty('--p35', pos(35) + '%');
@@ -680,8 +680,8 @@ function drawSurf() {
   const tA = mid(pr(-1, -1, ZMIN), pr(1, -1, ZMIN)), hA = mid(pr(1, -1, ZMIN), pr(1, 1, ZMIN));
   text('Air temperature', tA[0], tA[1] + f(22), 'center', INK());
   text('Humidity', hA[0] + f(10), hA[1] + f(22), 'left', INK());
-  [[20, -1], [50, -1]].forEach(([t]) => { const q = pr(gx(t), -1, ZMIN); text(`${t}°`, q[0], q[1] + f(20), 'center', INK()); });
-  [[5], [100]].forEach(([r]) => { const q = pr(1, gy(r), ZMIN); text(`${r}%`, q[0] + f(8), q[1] + f(4), 'left', INK()); });
+  [[20, -1], [50, -1]].forEach(([t]) => { const q = pr(gx(t), -1, ZMIN); text(`${t}°`, q[0] - f(6), q[1] + f(24), 'right', INK()); });
+  [[5], [100]].forEach(([r]) => { const q = pr(1, gy(r), ZMIN); text(`${r}%`, q[0] + f(12), q[1] - f(4), 'left', INK()); });
   if (now && now.temp >= T0 && now.temp <= T1) {
     const nrh = Math.max(R0, now.rh), q = pr(gx(now.temp), gy(nrh), gz(H.wetBulb(now.temp, nrh)));
     sc.beginPath(); sc.arc(q[0], q[1], f(11), 0, 7); sc.lineWidth = f(2); sc.strokeStyle = '#fff'; sc.stroke();

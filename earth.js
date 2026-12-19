@@ -81,7 +81,7 @@ const rise = (tw) => 0.012 + clamp((tw - 10) / 26, 0, 1) * 0.3;
 
 // ---------- poses ----------
 let W = 1, H = 1, tall = true, phone = false, F = 1;
-const FOV = 30;
+const FOV = 16; // a long lens, so rods near the edge of the window keep their shape
 const distOf = (r) => Math.sqrt(1 + (F / r) ** 2);
 const home = () => active || top3[0] || { lat: 10, lon: 60 };
 const box = (id) => $(id).getBoundingClientRect();
@@ -91,10 +91,10 @@ const POSE = {
     const c = home();
     return tall
       ? { x: W * 0.5, y: H * (phone ? 0.99 : 0.955), r: W * (phone ? 0.66 : 0.63), q: looking(c.lat - 30, c.lon - 8), sky: rgbOf(heat.cover), rods: 1, flag: c }
-      : { x: W * 0.8, y: H * 0.58, r: H * 0.6, q: looking(c.lat - 8, c.lon + 12), sky: rgbOf(heat.cover), rods: 1, flag: c };
+      : { x: W * 0.83, y: H * 0.58, r: H * 0.56, q: looking(c.lat - 8, c.lon + 12), sky: rgbOf(heat.cover), rods: 1, flag: c };
   },
   horizon(c) {
-    const r = tall ? Math.max(W * 1.15, H * 0.62) : H * 1.35, apex = tall ? H * (phone ? 0.74 : 0.75) : H * 0.8;
+    const r = tall ? Math.max(W * 1.15, H * 0.62) : H * 1.06, apex = tall ? H * (phone ? 0.74 : 0.75) : H * 0.8;
     return { x: tall ? W * 0.5 : W * 0.73, y: apex + r, r, q: onHorizon(c, distOf(r)), sky: rgbOf(c.tw == null ? heat.cover : c.tw), rods: 1, arcs: 1 };
   },
   field() {
@@ -111,7 +111,7 @@ const POSE = {
     const c = home();
     return tall
       ? { x: W * 0.5, y: H * 1.1, r: W * (phone ? 1.02 : 0.92), q: looking(c.lat - 27, c.lon + 4), sky: rgbOf(heat.city), rods: 1, flag: c }
-      : { x: W * 0.9, y: H * 0.86, r: H * 0.82, q: looking(c.lat - 14, c.lon + 18), sky: rgbOf(heat.city), rods: 1, flag: c };
+      : { x: W * 0.95, y: H * 0.82, r: H * 0.74, q: looking(c.lat - 14, c.lon + 18), sky: rgbOf(heat.city), rods: 1, flag: c };
   },
   tools() {
     const c = home();
@@ -131,7 +131,7 @@ const POSE = {
   },
   last() {
     const c = home();
-    return { x: W * 0.5, y: H * 0.6, r: Math.min(W * 0.46, H * 0.36), q: looking(c.lat * 0.6, c.lon), sky: NIGHT, rods: 1, spin: 1 };
+    return { x: W * 0.5, y: H * 0.6, r: Math.min(W * 0.46, H * 0.4), q: looking(c.lat * 0.6, c.lon), sky: NIGHT, rods: 1, spin: 1 };
   }
 };
 // Which pose holds over which stretch of scroll. Between two stretches the camera flies.
@@ -212,9 +212,9 @@ async function init() {
   renderer.setClearColor(0x000000, 0);
   renderer.toneMapping = THREE.NoToneMapping;
   scene = new THREE.Scene();
-  camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, 60);
+  camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 120);
   globe = new THREE.Group(); scene.add(globe);
-  U = { sun: uniform(new THREE.Vector3(0, 0, 1)), eye: uniform(new THREE.Vector3(0, 0, 5)), veil: uniform(0), open: uniform(0), half: uniform(new THREE.Vector2(1, 0.5)), sky: uniform(new THREE.Color()), lift: uniform(1), ink: uniform(new THREE.Color()), arcs: uniform(0), width: uniform(0.004), sil: uniform(1), reach: uniform(new THREE.Vector2(0.4, 0.01)) };
+  U = { sun: uniform(new THREE.Vector3(0, 0, 1)), eye: uniform(new THREE.Vector3(0, 0, 5)), veil: uniform(0), open: uniform(0), half: uniform(new THREE.Vector2(1, 0.5)), sky: uniform(new THREE.Color()), lift: uniform(new THREE.Color()), press: uniform(0.1), ink: uniform(new THREE.Color()), arcs: uniform(0), width: uniform(0.004), sil: uniform(1), reach: uniform(new THREE.Vector2(0.4, 0.01)) };
 
   const tex = await new THREE.TextureLoader().loadAsync('assets/earth.webp');
   tex.colorSpace = THREE.NoColorSpace; tex.wrapS = THREE.RepeatWrapping; tex.anisotropy = 8; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
@@ -258,8 +258,8 @@ async function init() {
     const rim = pow(float(1).sub(dot(base, view).clamp(0, 1)), 3.5).mul(shut);
     const full = mx(c, vec3(0.62, 0.82, 1), rim.mul(bulk.mul(0.75).add(0.1)));
     // Behind text the same Earth is pressed into the sky colour as a quiet relief.
-    const tone = lit.mul(0.55).add(landK.mul(0.5)).add(bulk.mul(0.25)).clamp(0, 1.3).mul(0.115);
-    return mx(full, mx(U.sky, vec3(1, 1, 1).mul(U.lift), tone), U.veil);
+    const tone = lit.mul(0.55).add(landK.mul(0.5)).add(bulk.mul(0.25)).clamp(0, 1.3).mul(U.press);
+    return mx(full, mx(U.sky, U.lift, tone), U.veil);
   })();
   globe.add(new THREE.Mesh(geo, m));
 
@@ -296,7 +296,7 @@ async function init() {
   shadeMesh = new THREE.InstancedMesh(quad, new THREE.MeshBasicMaterial({ color: 0x0b0433, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide }), 51);
   for (let i = 0; i < 51; i++) headMesh.setColorAt(i, new THREE.Color(0xffffff));
   [rodMesh, headMesh, shadeMesh].forEach((x) => { x.frustumCulled = false; globe.add(x); });
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7cff, 1.7));
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xd6ccff, 1.9));
   const sun = new THREE.DirectionalLight(0xffffff, 2.6); sun.position.set(...SUN.map((v) => v * 10)); scene.add(sun);
   return true;
 }
@@ -360,7 +360,7 @@ function draw2d(P) {
 }
 
 // ---------- frame ----------
-let last = 0, clock = 0, shown = -1, qNow = null, keyNow = -1, sig = '', fN = 0, fA = 0, live = null;
+let last = 0, clock = 0, spun = 0, shown = -1, qNow = null, keyNow = -1, sig = '', fN = 0, fA = 0, live = null;
 const hand = { on: false, moved: false, x: 0, y: 0, q: [0, 0, 0, 1], id: -1 };
 function size() {
   measure();
@@ -380,13 +380,13 @@ function frame(t) {
   const dt = Math.min(0.05, (t - (last || t)) / 1000); last = t;
   if (!paused && !calmQ.matches) clock += dt;
   const P = current(scrollY);
-  if (P.key !== keyNow) { hand.q = [0, 0, 0, 1]; keyNow = P.key; }
+  if (P.key !== keyNow) { hand.q = [0, 0, 0, 1]; keyNow = P.key; if (P.key === keys.length - 1) spun = clock; }
   // A city change swings the Earth round slowly. While the page scrolls, the Earth keeps up with it.
   const rest = Math.abs(shown - scrollY) < 0.5; shown = scrollY;
   qNow = !qNow || calmQ.matches ? P.q : slerp(qNow, P.q, 1 - Math.exp(-dt / (rest ? 0.28 : 0.07)));
   let q = qNow;
   if (P.open < 0.01) {
-    const sway = P.spin ? clock * 0.1 * P.spin : Math.sin(clock * 0.22) * 0.05 * (1 - P.arcs);
+    const sway = P.spin ? (clock - spun) * 0.1 * P.spin : Math.sin(clock * 0.22) * 0.05 * (1 - P.arcs);
     q = qmul(hand.q, qmul(q, qaxis(0, 1, 0, sway)));
   }
   P.q = q; live = P;
@@ -400,6 +400,11 @@ function frame(t) {
   }
   fN++; fA += dt; if (fA >= 1) { stats.fps = Math.round((fN / fA) * 10) / 10; fN = 0; fA = 0; }
 }
+// The quiet relief moves away from the ink colour, so words over it only gain contrast or stay safe.
+function setRelief(sky) {
+  const L = lum(sky), m = Math.max(...sky), to = darkInk ? sky.map((v) => mix((v / m) * 255, 255, 0.3)) : L < 0.03 ? SEA : [6, 4, 60];
+  U.lift.value.setRGB(to[0] / 255, to[1] / 255, to[2] / 255, T3.SRGBColorSpace); U.press.value = darkInk ? 0.3 : 0.34;
+}
 function drawGL(P) {
   const d = distOf(P.r), px = d / F; // px: size of one CSS pixel at the Earth's centre
   camera.position.set(0, 0, d); camera.aspect = W / H;
@@ -408,7 +413,7 @@ function drawGL(P) {
   const inv = qinv(P.q), sunB = qrot(inv, SUN);
   U.sun.value.set(...(P.open ? norm(sunB.map((v, i) => mix(v, SUN[i], P.open))) : sunB));
   U.eye.value.set(...qrot(inv, [0, 0, d]));
-  U.veil.value = P.veil; U.open.value = P.open; U.lift.value = darkInk ? 1 : 0;
+  U.veil.value = P.veil; U.open.value = P.open; setRelief(P.sky);
   U.sky.value.setRGB(P.sky[0] / 255, P.sky[1] / 255, P.sky[2] / 255, T3.SRGBColorSpace);
   if (P.mapW) U.half.value.set((P.mapW / 2) * px, (P.mapH / 2) * px);
   halo.position.z = 1 / d; U.sil.value = Math.sqrt(1 - 1 / (d * d));
@@ -425,16 +430,16 @@ function marks(P) {
     const el = $(id); el.style.opacity = P.arcs > 0.9 && gl ? 1 : 0;
     if (P.arcs < 0.5) return;
     const R = 1 + rise(v), rad = (F * R) / Math.sqrt(d * d - R * R), x = Math.min(W - (phone ? 16 : 40), P.x + rad * (tall ? 1 : 0.19)), dy = Math.sqrt(Math.max(0, rad * rad - Math.max(0, x - el.offsetWidth - P.x) ** 2));
-    el.style.transform = `translate(${(x - el.offsetWidth).toFixed(1)}px, ${(P.y - dy - el.offsetHeight - 4).toFixed(1)}px)`;
+    el.style.transform = `translate(${(x - el.offsetWidth).toFixed(1)}px, ${(v === 31 ? P.y - Math.sqrt(Math.max(0, rad * rad - (x - P.x) ** 2)) + 6 : P.y - dy - el.offsetHeight - 4).toFixed(1)}px)`;
   });
-  const c = P.flag;
-  if (!c || c.tw == null || P.rods < 0.9 || P.veil > 0.1) { flag.hidden = true; return; }
+  const c = P.flag, inRank = keys[P.key] && keys[P.key].pose === POSE.rank;
+  if (!c || (phone && inRank) || c.tw == null || P.rods < 0.9 || P.veil > 0.1) { flag.hidden = true; return; }
   const p = project(P, unit(c.lat, c.lon), rise(c.tw));
   flag.hidden = !(p.near && p.x > 0 && p.x < W && p.y > 60 && p.y < H - 40);
   if (flag.hidden) return;
   if (window.HG && window.HG.flag) window.HG.flag(c);
-  const w = flag.offsetWidth, h = flag.offsetHeight, x = clamp(p.x + w + 28 < W ? p.x + 22 : p.x - w - 22, 8, W - w - 8);
-  flag.style.transform = `translate(${x.toFixed(1)}px, ${(p.y - h / 2).toFixed(1)}px)`;
+  const w = flag.offsetWidth, h = flag.offsetHeight, x = clamp(phone ? p.x - w / 2 : p.x + w + 28 < W ? p.x + 22 : p.x - w - 22, 8, W - w - 8);
+  flag.style.transform = `translate(${x.toFixed(1)}px, ${(phone ? p.y - h - 22 : p.y - h / 2).toFixed(1)}px)`;
 }
 
 // ---------- turn it by hand, tap it to read any place ----------
