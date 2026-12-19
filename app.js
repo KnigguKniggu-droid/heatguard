@@ -11,7 +11,7 @@ const BAND = { low: '#19b5c9', moderate: '#ffd51f', high: '#ff8a10', severe: '#f
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const f1 = (x) => x.toFixed(1);
 const hhmm = (t) => t.slice(11, 16);
-// Heat index is a regression fitted to the NWS chart (air >= 27 °C, up to ~58 °C); outside that it means nothing.
+// Heat index is a regression fitted to the NWS chart (air >= 27 °C, up to ~58 °C); outside that it means nothing.
 const fHI = (t, hi) => t < 27 ? 'n/a' : hi > 58 ? '> 58' : f1(hi);
 // Shade WBGT cannot exceed air temperature; when the BoM approximation says it does, it is out of range.
 const fWB = (t, wb) => wb > t ? 'off chart' : f1(wb);
@@ -49,7 +49,7 @@ function stage(d) {
 }
 
 let city = null, hours = [], now = null, ranked = [];
-// Personal planning limit: starts at the ~31 °C measured limit (Vecellio et al., 2022) and steps
+// Personal planning limit: starts at the ~31 °C measured limit (Vecellio et al., 2022) and steps
 // down for vulnerability and exertion, which both cut how much heat the body can shed.
 // These steps are HeatGuard's planning rule, not clinical thresholds.
 const plan = { who: 0, act: 0 };
@@ -152,7 +152,7 @@ function mapCities() {
   layer = L.layerGroup().addTo(world);
   ranked.slice().reverse().forEach((c) => {
     const m = L.circleMarker([c.lat, c.lon], { radius: 8 + Math.max(0, c.tw - 14) * 0.7, color: '#fff', weight: 2, fillColor: rampCss(c.tw), fillOpacity: 1, bubblingMouseEvents: false }).addTo(layer);
-    m.bindTooltip(`<b>${f1(c.tw)} °C</b> wet-bulb<br>${esc(c.name)}, ${esc(c.country)}<br>${f1(c.temp)} °C air · ${c.rh}% humidity · ${hhmm(c.local)} local`, { className: 'wb', direction: 'top', offset: [0, -6] });
+    m.bindTooltip(`<b>${f1(c.tw)} °C</b> wet-bulb<br>${esc(c.name)}, ${esc(c.country)}<br>${f1(c.temp)} °C air · ${c.rh}% humidity · ${hhmm(c.local)} local`, { className: 'wb', direction: 'top', offset: [0, -6] });
     m.on('click', () => leave(() => pick(c)));
   });
 }
@@ -160,7 +160,7 @@ $('flatOpen').addEventListener('click', openFlat);
 $('flatClose').addEventListener('click', () => $('flat').close());
 $('flat').addEventListener('close', () => { if (lenis) lenis.start(); });
 
-// Colour scale under the planet map, from 14 to 36 °C like the bars.
+// Colour scale under the planet map, from 14 to 36 °C like the bars.
 (function legend() {
   const lo = 14, hi = 36, pos = (v) => ((v - lo) / (hi - lo)) * 100, at = [];
   for (let v = lo; v <= hi; v += 1) at.push(`${rampCss(v)} ${pos(v).toFixed(1)}%`);
@@ -185,8 +185,8 @@ async function loadWorld() {
   const median = (ranked[24].tw + ranked[25].tw) / 2;
   stage({ ranked, heat: { rank: median, ...(city ? {} : { cover: top.tw, city: top.tw }) } });
   $('rankTitle').textContent = '50 cities, closest to the limit first';
-  $('rankSub').textContent = `Live at ${new Date(lastAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })} your time. Half of these 50 cities are above ${f1(median)} °C wet-bulb, the colour of this sky. Tap a city for its forecast.${staleNote()}`;
-  // Bars share the map's 14 to 36 °C scale, with the 31° and 35° limits marked on every track.
+  $('rankSub').textContent = `Live at ${new Date(lastAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })} your time. Half of these 50 cities are above ${f1(median)} °C wet-bulb, the colour of this sky. Tap a city for its forecast.${staleNote()}`;
+  // Bars share the map's 14 to 36 °C scale, with the 31° and 35° limits marked on every track.
   const pos = (v) => Math.max(2, Math.min(100, ((v - 14) / (36 - 14)) * 100));
   $('rank').innerHTML = ranked.map((c, i) => `
     <button class="bar${i < 3 ? ' big' : i < 12 ? ' mid' : ''}" type="button" data-name="${esc(c.name)}" aria-label="${i + 1}. ${esc(c.name)}, ${esc(c.country)}, ${f1(c.tw)} degrees wet-bulb, ${c.tw < 31 ? `${f1(31 - c.tw)} degrees under 31` : 'over 31'}">
@@ -363,11 +363,11 @@ function ensRender() {
   svg.setAttribute('viewBox', `0 0 ${W} ${Ht}`);
   svg.innerHTML = s;
   const pct = top ? Math.round(top.p * 100) : 0;
-  const text = !top ? `No forecast runs available for the ${lim} °C limit.`
-    : top.over === 0 ? `No forecast run passes ${lim} °C this week (${top.n} runs checked).`
-    : `Highest chance of passing ${lim} °C: ${pct}%, ${wdayLong(top.time.slice(0, 10))} ${hhmm(top.time)} (${top.over} of ${top.n} forecast runs)`;
+  const text = !top ? `No forecast runs available for the ${lim} °C limit.`
+    : top.over === 0 ? `No forecast run passes ${lim} °C this week (${top.n} runs checked).`
+    : `Highest chance of passing ${lim} °C: ${pct}%, ${wdayLong(top.time.slice(0, 10))} ${hhmm(top.time)} (${top.over} of ${top.n} forecast runs)`;
   read.textContent = text;
-  svg.setAttribute('aria-label', `Share of ${members} forecast runs at or above ${lim} °C wet-bulb, hour by hour for 7 days. ${text}`);
+  svg.setAttribute('aria-label', `Share of ${members} forecast runs at or above ${lim} °C wet-bulb, hour by hour for 7 days. ${text}`);
 }
 document.addEventListener('click', (e) => { if (e.target.id === 'ensRetry' && city) { ensLoad(city); } });
 new ResizeObserver(() => { if (ens.state === 'ok') ensRender(); }).observe($('ensStrip'));
@@ -375,32 +375,32 @@ new ResizeObserver(() => { if (ens.state === 'ok') ensRender(); }).observe($('en
 function update() {
   if (!city || !city.data) return;
   const w = +$('warming').value;
-  $('warmOut').textContent = w ? `+${w} °C, same humidity` : `Today's climate`;
+  $('warmOut').textContent = w ? `+${w} °C, same humidity` : `Today's climate`;
   hours = H.enrich(city.data.hourly, city.data.elevation, w);
   // Summaries look ahead only, so "safest time today" never points at an hour that has passed.
   const ahead = hours.filter((h) => !now || h.time >= now.time.slice(0, 13));
   const days = H.daily(ahead);
   const peak = ahead.reduce((a, b) => (b.tw > a.tw ? b : a));
   const risky = ahead.filter((h) => h.tw >= 28).length;
-  const tag = w ? ` with ${w} °C of warming` : '';
+  const tag = w ? ` with ${w} °C of warming` : '';
   $('place').textContent = `${city.name}${city.country ? ', ' + city.country : ''}`;
   $('headline').textContent = risky
     ? `${risky} hour${risky > 1 ? 's' : ''} of severe heat risk this week${tag}`
     : peak.tw >= 26 ? `High heat risk, but below severe, this week${tag}` : `No dangerous heat this week${tag}`;
-  $('sub').textContent = `The worst hour is ${wdayLong(peak.time.slice(0, 10))} at ${hhmm(peak.time)}: ${f1(peak.temp)} °C air at ${peak.rh}% humidity makes a wet-bulb of ${f1(peak.tw)} °C. ${peak.band.advice}`;
+  $('sub').textContent = `The worst hour is ${wdayLong(peak.time.slice(0, 10))} at ${hhmm(peak.time)}: ${f1(peak.temp)} °C air at ${peak.rh}% humidity makes a wet-bulb of ${f1(peak.tw)} °C. ${peak.band.advice}`;
   const today = days[0];
   const bestEnd = (b) => String(+b.start.slice(11, 13) + 2).padStart(2, '0') + ':00';
   $('figs').innerHTML = [
     [`${f1(peak.tw)}°`, `Peak wet-bulb this week · ${peak.band.label}`, BAND[peak.band.key]],
-    [peak.temp < 27 ? '–' : `${fHI(peak.temp, peak.hi)}°`, peak.temp < 27 ? 'Heat index (only defined above 27 °C air)' : 'Heat index at the same hour'],
-    [`${risky} h`, 'Severe risk or worse (wet-bulb ≥ 28 °C)', risky ? BAND.severe : null],
+    [peak.temp < 27 ? '–' : `${fHI(peak.temp, peak.hi)}°`, peak.temp < 27 ? 'Heat index (only defined above 27 °C air)' : 'Heat index at the same hour'],
+    [`${risky} h`, 'Severe risk or worse (wet-bulb ≥ 28 °C)', risky ? BAND.severe : null],
     today.peak.tw < 24 ? ['Any', 'Time outside today: no heat risk'] : [today.best ? hhmm(today.best.start) : '–', today.best ? `Coolest time outside today, until ${bestEnd(today.best)}` : 'No daytime hours left today']
   ].map(([v, l]) => `<div class="fig"><b>${v}</b><span>${l}</span></div>`).join('');
   // The sky takes the colour of the week's worst hour, and shifts as the warming slider moves.
   stage({ heat: { city: peak.tw } });
   const lim = limit(), over = ahead.filter((h) => h.tw >= lim);
   week(days, ahead, lim, bestEnd);
-  $('planOut').innerHTML = `Your planning limit: <b>${lim} °C wet-bulb</b>. ${over.length
+  $('planOut').innerHTML = `Your planning limit: <b>${lim} °C wet-bulb</b>. ${over.length
     ? `${over.length} of the next ${ahead.length} hours go over it, first on ${esc(wday(over[0].time.slice(0, 10)))} at ${hhmm(over[0].time)}.`
     : `No hour in the next 7 days goes over it.`}`;
   gauge();
@@ -432,7 +432,7 @@ function week(days, ahead, lim, bestEnd) {
   });
   $('week').innerHTML = html;
   const worst = days.reduce((a, b) => (b.peak.tw > a.peak.tw ? b : a));
-  $('week').setAttribute('aria-label', `Wet-bulb for every hour of the next 7 days. Worst day ${wdayLong(worst.date)}, peaking at ${f1(worst.peak.tw)} °C at ${hhmm(worst.peak.time)}. ${ahead.filter((h) => h.tw >= lim).length} hours over your ${lim} °C planning limit.`);
+  $('week').setAttribute('aria-label', `Wet-bulb for every hour of the next 7 days. Worst day ${wdayLong(worst.date)}, peaking at ${f1(worst.peak.tw)} °C at ${hhmm(worst.peak.time)}. ${ahead.filter((h) => h.tw >= lim).length} hours over your ${lim} °C planning limit.`);
 }
 $('week').addEventListener('pointerover', (e) => {
   const c = e.target.closest('i[data-i]');
@@ -442,14 +442,14 @@ $('week').addEventListener('pointerover', (e) => {
   showHour(+c.dataset.i);
 });
 
-// The risk bands as one line across the window, from 10 to 36 °C, with the reading standing on it.
+// The risk bands as one line across the window, from 10 to 36 °C, with the reading standing on it.
 function gauge() {
   const lo = 10, hi = 36, pos = (v) => ((Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo)) * 100;
   const segs = [[lo, 24, 'low'], [24, 26, 'moderate'], [26, 28, 'high'], [28, 31, 'severe'], [31, 35, 'extreme'], [35, hi, 'lethal']];
   $('nowNum').textContent = `${f1(now.tw)}°`;
-  $('gauge').innerHTML = segs.map(([a, b, k]) => `<span class="g-seg${now.band.key === k ? ' on' : ''}" style="left:${pos(a)}%;width:${pos(b) - pos(a)}%;background:${BAND[k]};color:${inkOn(rgb(BAND[k]))}"><b>${k === 'lethal' ? '' : H.BANDS.find((x) => x.key === k).label}</b></span>${a > lo ? `<em style="left:${pos(a)}%">${a}°</em>` : ''}`).join('') + `<i style="left:${pos(now.tw)}%"></i>`;
-  $('gauge').setAttribute('aria-label', `Wet-bulb now ${f1(now.tw)} °C, ${now.band.label} risk, on a scale from 10 to 36 °C`);
-  $('gaugeCap').innerHTML = `<strong>${now.band.label} risk now</strong> ${f1(now.temp)} °C air, ${now.rh}% humidity. Wet-bulb${+$('warming').value ? ', measured today, before warming' : ' right now'}.`;
+  $('gauge').innerHTML = segs.map(([a, b, k]) => `<span class="g-seg${now.band.key === k ? ' on' : ''}" style="left:${pos(a)}%;width:${pos(b) - pos(a)}%;background:${BAND[k]};color:${inkOn(rgb(BAND[k]))}"><b>${k === 'lethal' ? '' : H.BANDS.find((x) => x.key === k).label}</b></span>${a > lo ? `<em style="left:${pos(a)}%">${a}°</em>` : ''}`).join('') + `<i style="left:clamp(11px, ${pos(now.tw)}%, calc(100% - 11px))"></i>`;
+  $('gauge').setAttribute('aria-label', `Wet-bulb now ${f1(now.tw)} °C, ${now.band.label} risk, on a scale from 10 to 36 °C`);
+  $('gaugeCap').innerHTML = `<strong>${now.band.label} risk now</strong> ${f1(now.temp)} °C air, ${now.rh}% humidity. Wet-bulb${+$('warming').value ? ', measured today, before warming' : ' right now'}.`;
 }
 
 // ---------- Hourly chart ----------
@@ -513,7 +513,7 @@ function showHour(i) {
   const cur = svg.querySelector('#cur'), dot = svg.querySelector('#curDot');
   cur.setAttribute('x1', geom.x(i)); cur.setAttribute('x2', geom.x(i)); cur.setAttribute('opacity', '1');
   dot.setAttribute('cx', geom.x(i)); dot.setAttribute('cy', geom.y(h.tw)); dot.setAttribute('opacity', '1');
-  $('tip').innerHTML = `<b>${esc(wday(h.time.slice(0, 10)))} ${hhmm(h.time)}</b> · wet-bulb <i class="sw" style="background:${BAND[h.band.key]}"></i><b>${f1(h.tw)} °C ${h.band.label}</b> · air ${f1(h.temp)} °C · humidity ${h.rh}% · heat index ${fHI(h.temp, h.hi)}${h.temp < 27 || h.hi > 58 ? '' : ' °C'} · shade WBGT ${fWB(h.temp, h.wbgt)}${h.wbgt > h.temp ? '' : ' °C'}`;
+  $('tip').innerHTML = `<b>${esc(wday(h.time.slice(0, 10)))} ${hhmm(h.time)}</b> · wet-bulb <i class="sw" style="background:${BAND[h.band.key]}"></i><b>${f1(h.tw)} °C ${h.band.label}</b> · air ${f1(h.temp)} °C · humidity ${h.rh}% · heat index ${fHI(h.temp, h.hi)}${h.temp < 27 || h.hi > 58 ? '' : ' °C'} · shade WBGT ${fWB(h.temp, h.wbgt)}${h.wbgt > h.temp ? '' : ' °C'}`;
 }
 
 // ---------- Explorer ----------
@@ -552,7 +552,7 @@ function paintBase() {
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.setLineDash(dash); ctx.stroke(); ctx.setLineDash([]);
     ctx.font = `700 ${fpx(15)}px "Special Gothic", sans-serif`; ctx.fillStyle = '#fff'; ctx.textAlign = 'right';
     const tx = Math.min(lx - fpx(14), cv.width - pad.r - fpx(14)), ty = Math.max(ly - fpx(16), fpx(26));
-    ctx.lineWidth = fpx(4); ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(18,8,11,.55)'; ctx.strokeText(`${lim} °C`, tx, ty); ctx.fillText(`${lim} °C`, tx, ty); ctx.textAlign = 'left';
+    ctx.lineWidth = fpx(4); ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(18,8,11,.55)'; ctx.strokeText(`${lim} °C`, tx, ty); ctx.fillText(`${lim} °C`, tx, ty); ctx.textAlign = 'left';
   });
   ctx.fillStyle = INK(); ctx.font = `${fpx(14)}px "Special Gothic", sans-serif`; ctx.textAlign = 'center';
   for (let t = 20; t <= 50; t += 5) ctx.fillText(`${t}°`, cx(t), cv.height - fpx(20));
@@ -590,16 +590,16 @@ function explore() {
   }
   if (city && now) $('nowNote').textContent = onChart
     ? `The ringed dot is ${city.name} right now.`
-    : `${city.name} is at ${f1(now.temp)} °C right now, off this chart's 20 to 50 °C range.`;
+    : `${city.name} is at ${f1(now.temp)} °C right now, off this chart's 20 to 50 °C range.`;
   ring(t, rh, '#fff');
   const tw = H.wetBulb(t, rh), hi = H.heatIndex(t, rh), wb = H.wbgtShade(t, rh), b = H.band(tw);
-  $('read').innerHTML = [[f1(tw), 'Wet-bulb °C'], [fHI(t, hi), 'Heat index °C'], [fWB(t, wb), 'Shade WBGT °C']].map(([v, l]) => /\d/.test(v) && !/>/.test(v) ? `<div><b>${v}</b><span>${l}</span></div>` : `<div class="off"><b>${v === 'n/a' ? '–' : v === 'off chart' ? '–' : v}</b><span>${l}<br>${v === 'n/a' ? 'only above 27 °C air' : 'formula out of range'}</span></div>`).join('');
+  $('read').innerHTML = [[f1(tw), 'Wet-bulb °C'], [fHI(t, hi), 'Heat index °C'], [fWB(t, wb), 'Shade WBGT °C']].map(([v, l]) => /\d/.test(v) && !/>/.test(v) ? `<div><b>${v}</b><span>${l}</span></div>` : `<div class="off"><b>${v === 'n/a' ? '–' : v === 'off chart' ? '–' : v}</b><span>${l}<br>${v === 'n/a' ? 'only above 27 °C air' : 'formula out of range'}</span></div>`).join('');
   $('verdict').innerHTML = `<strong>${b.label} risk.</strong> ${esc(b.advice)}`;
   [...$('scale').children].forEach((x) => x.classList.toggle('on', x.dataset.k === b.key));
   stage({ heat: { explore: tw } });
   const other = rh >= 35 ? rh - 30 : rh + 30;
   kick();
-  $('compare').textContent = `Same ${t} °C at ${other}% humidity: wet-bulb ${other < rh ? 'drops' : 'rises'} to ${f1(H.wetBulb(t, other))} °C. Sweat only cools you when it can evaporate, which is why humid heat kills at temperatures dry heat does not.`;
+  $('compare').textContent = `Same ${t} °C at ${other}% humidity: wet-bulb ${other < rh ? 'drops' : 'rises'} to ${f1(H.wetBulb(t, other))} °C. Sweat only cools you when it can evaporate, which is why humid heat kills at temperatures dry heat does not.`;
 }
 $('scale').innerHTML = H.BANDS.map((b, i) => `<div data-k="${b.key}" style="background:${BAND[b.key]};color:${inkOn(rgb(BAND[b.key]))}"><b>${b.label}</b>${i ? '≥ ' + H.BANDS[i - 1].max : '< ' + b.max}°</div>`).join('');
 cv.addEventListener('click', (e) => {
@@ -611,7 +611,7 @@ cv.addEventListener('click', (e) => {
 });
 ['t', 'rh'].forEach((id) => $(id).addEventListener('input', explore));
 // ---------- 3D wet-bulb surface ----------
-// The flat map seen from the side: height is wet-bulb, so the 31 and 35 °C limits become contour lines on a slope.
+// The flat map seen from the side: height is wet-bulb, so the 31 and 35 °C limits become contour lines on a slope.
 const sv = $('surf'), sc = sv.getContext('2d');
 const NT = 24, NR = 19, ZMIN = -0.95;
 const gx = (t) => (t - 35) / 15, gy = (rh) => (rh - 52.5) / 47.5, gz = (tw) => ((tw - 27) / 23) * 0.95;
@@ -674,7 +674,7 @@ function drawSurf() {
       if (!end || q[1] < end[1]) end = q;
     }
     sc.setLineDash(dash); sc.strokeStyle = '#fff'; sc.lineWidth = f(2.5); sc.stroke(); sc.setLineDash([]);
-    if (end) text(`${lim} °C`, Math.min(W - f(40), end[0] + f(10)), end[1] - f(8), 'left');
+    if (end) text(`${lim} °C`, Math.min(W - f(40), end[0] + f(10)), end[1] - f(8), 'left');
   });
   const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
   const tA = mid(pr(-1, -1, ZMIN), pr(1, -1, ZMIN)), hA = mid(pr(1, -1, ZMIN), pr(1, 1, ZMIN));
@@ -691,7 +691,8 @@ function drawSurf() {
   const top = pr(gx(t), gy(rh), gz(tw)), foot = pr(gx(t), gy(rh), ZMIN);
   sc.setLineDash([f(3), f(4)]); sc.strokeStyle = 'rgba(255,255,255,.75)'; sc.lineWidth = f(1.5); line(foot, top); sc.setLineDash([]);
   sc.beginPath(); sc.arc(top[0], top[1], f(8), 0, 7); sc.fillStyle = '#fff'; sc.fill(); sc.lineWidth = f(3); sc.strokeStyle = '#0d0709'; sc.stroke();
-  text(`${f1(tw)}° wet-bulb`, top[0] + f(14), top[1] + f(5), 'left', INK(), 20);
+  const flip = top[0] + f(innerWidth < 640 ? 130 : 170) > W;
+  text(`${f1(tw)}° wet-bulb`, top[0] + f(flip ? -14 : 14), top[1] + f(5), flip ? 'right' : 'left', INK(), 20);
 }
 let raf3 = 0, last3 = 0, seen3 = false;
 const is3d = () => $('viz').classList.contains('is3d');
@@ -868,7 +869,7 @@ ac.addEventListener('pointermove', (e) => {
   fieldHover = k;
   if (k >= 0) {
     const r = Math.floor(k / AC), c = k % AC;
-    $('fieldRead').textContent = `${fmtLL(cellLat(r), cellLon(c))} · about ${f1(av[k])} °C wet-bulb · ${H.band(av[k]).label} · ${landMask[k] ? 'land' : 'sea'}`;
+    $('fieldRead').textContent = `${fmtLL(cellLat(r), cellLon(c))} · about ${f1(av[k])} °C wet-bulb · ${H.band(av[k]).label} · ${landMask[k] ? 'land' : 'sea'}`;
   }
   kickField();
 });
@@ -935,7 +936,7 @@ async function projection(c) {
   document.querySelector('.future').classList.toggle('empty', none);
   if (none) {
     $('futTitle').textContent = `${c.name}: no high-risk heat days in the model, 1960s to 2040s`;
-    $('futSub').textContent = `The daily peak wet-bulb never reaches 26 °C in any decade. Hottest modelled wet-bulb: ${f1(a.max)} °C in the ${a.s}s, ${f1(b.max)} °C in the ${b.s}s. Try a humid city such as Bangkok, Dhaka or Jakarta to see the trend.`;
+    $('futSub').textContent = `The daily peak wet-bulb never reaches 26 °C in any decade. Hottest modelled wet-bulb: ${f1(a.max)} °C in the ${a.s}s, ${f1(b.max)} °C in the ${b.s}s. Try a humid city such as Bangkok, Dhaka or Jakarta to see the trend.`;
     $('futNote').textContent = 'Source: EC-Earth3P-HR global climate model (CMIP6 HighResMIP), downscaled by the Open-Meteo Climate API.';
     return;
   }
@@ -943,7 +944,7 @@ async function projection(c) {
   $('futTitle').textContent = r(b.hi) > r(a.hi)
     ? `${c.name}: ${r(a.hi)} → ${r(b.hi)} high-risk heat days a year${mult >= 1.5 ? `, ${mult.toFixed(1)}× the 1960s` : ''}`
     : `${c.name}: about ${r(b.hi)} high-risk heat days a year, little change since the 1960s`;
-  $('futSub').textContent = `Days when the daily peak wet-bulb reaches 26 °C or more, averaged per decade from the ${a.s}s to the ${b.s}s. Severe days (28 °C or more): ${f1(a.sev)} → ${f1(b.sev)} a year. Hottest modelled wet-bulb: ${f1(a.max)} °C in the ${a.s}s, ${f1(b.max)} °C in the ${b.s}s.`;
+  $('futSub').textContent = `Days when the daily peak wet-bulb reaches 26 °C or more, averaged per decade from the ${a.s}s to the ${b.s}s. Severe days (28 °C or more): ${f1(a.sev)} → ${f1(b.sev)} a year. Hottest modelled wet-bulb: ${f1(a.max)} °C in the ${a.s}s, ${f1(b.max)} °C in the ${b.s}s.`;
   $('cols').innerHTML = dec.map((x, i) => `<div class="col${i === 0 || i === dec.length - 1 ? ' end' : ''}"><div class="bar-hi" style="height:${(x.hi / top) * 100}%"><div class="v">${r(x.hi)}</div><div class="bar-sev" style="height:${x.hi ? (x.sev / x.hi) * 100 : 0}%"></div></div>
     <div class="yr">${x.s}s</div></div>`).join('');
   $('futNote').textContent = `Source: EC-Earth3P-HR global climate model (CMIP6 HighResMIP), downscaled by the Open-Meteo Climate API. Each day's peak wet-bulb pairs the day's maximum temperature with its minimum humidity, which is a conservative estimate: the true peak can be higher. One model run, so read the trend rather than any single decade.`;

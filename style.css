@@ -124,7 +124,7 @@ main, footer { position: relative; z-index: 1; }
 .bar small { display: none; }
 .bar.mid { height: 72px; } .bar.mid .who { font-size: 32px; }
 .bar.big { height: min(13vw, 15vh); min-height: 84px; } .bar.big .who { font-size: clamp(27px, 4.8vw, 74px); font-family: var(--big); font-weight: 400; } .bar.big small { display: block; font: 600 clamp(14px, .34em, 20px)/1.1 var(--text); }
-.bar.at .deep, .bar:hover .deep, .bar[aria-current] .deep { background: #1d3bff; }
+.bar.at .deep, .bar:hover .deep { background: #1d3bff; } .bar[aria-current]::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 12px; background: #fff; }
 .bar:focus-visible { outline-offset: -4px; outline-color: #fff; }
 
 /* ---------- city ---------- */
@@ -222,7 +222,7 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 36px; background: var
 .eq { font-size: clamp(22px, 3.3vw, 44px); line-height: 1.3; font-weight: 600; max-width: none !important; overflow-wrap: anywhere; }
 .checks { list-style: none; padding: 0; margin: 1.6em 0 0; } .checks li { padding: .7em 0; border-top: 3px solid currentColor; font-size: clamp(19px, 2.2vw, 27px); line-height: 1.25; font-weight: 600; } .checks + p { border-top: 3px solid currentColor; padding-top: 1.1em; margin-top: 0; }
 code { font-family: inherit; font-weight: 700; }
-.last { min-height: 112vh; padding: 14vh var(--pad) 0; display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center; padding-bottom: 6vh; } .last h2 { font-size: min(17vw, 15vh); }
+.last { min-height: 100vh; min-height: 100svh; padding: calc(var(--bar) + 4vh) var(--pad) 0; display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center; padding-bottom: 6vh; } .last h2 { font-size: min(17vw, 15vh); }
 footer { background: #0e0218; color: #fff; padding: 48px var(--pad) 48px; font-size: 16px; line-height: 1.5; } footer p { max-width: 100ch; } footer p + p { margin-top: 1em; }
 
 /* ---------- flat map ---------- */
@@ -231,8 +231,8 @@ footer { background: #0e0218; color: #fff; padding: 48px var(--pad) 48px; font-s
 
 /* ---------- wide windows ---------- */
 @media (min-aspect-ratio: 95/100) {
-  .cover h1 { font-size: min(12vw, 18vh); } .cover h1 .w { display: none; } .cover h1 .n { display: inline; }
-  .cover-text { width: min(46vw, 900px); } .tag { font-size: clamp(16px, 1.3vw, 22px); margin-top: .9em; } #find input { font-size: clamp(34px, 3.6vw, 60px); } #find { margin-top: .7em; }
+  .cover h1 { font-size: min(11.2vw, 19vh); }
+  .cover-text { width: min(46vw, 900px); } .cover h1 { text-wrap: wrap; } .tag { font-size: clamp(16px, 1.3vw, 22px); margin-top: .9em; } #find input { font-size: clamp(34px, 3.6vw, 60px); } #find { margin-top: .7em; }
   .g-copy { right: auto; width: 60vw; } .g-num { font-size: min(27vw, 46vh); } .g-city { font-size: min(7.4vw, 12vh); } .g-sub { max-width: 34ch; }
   .field-head { grid-template-columns: auto 1fr; } .field-head h2 { font-size: min(6.4vw, 12vh); } .mega { font-size: min(21vw, 36vh); } .field-head p:not(.mega) { font-size: 18px; }
   #ascii { aspect-ratio: 96 / 35; }
@@ -241,7 +241,7 @@ footer { background: #0e0218; color: #fff; padding: 48px var(--pad) 48px; font-s
   .now-num b { font-size: min(24vw, 42vh); } .figs { grid-template-columns: repeat(4, 1fr); } .fig b { font-size: min(10vw, 20vh); }
   .fut-head h2 { font-size: min(7.6vw, 13vh); max-width: 12em; } .fut-head { min-height: 26vh; } .cols { height: 46vh; margin-top: 12vh; }
   .ex-head h2 { font-size: min(10vw, 18vh); max-width: none; } .ex-body { grid-template-columns: 1.15fr 1fr; align-items: start; } .ex-side { padding-top: 3vh; } .viz { height: min(50vw, 74vh); } .read { grid-template-columns: 1.7fr 1fr 1fr; gap: 0 2vw; } .read b { font-size: 5vw; } .read div:first-child b { font-size: 11vw; } .read span { font-size: 16px; }
-  .method-grid { grid-template-columns: 1fr 1fr; } .method h2 { font-size: min(7.6vw, 14vh); }
+  .last h2 { font-size: min(9vw, 15vh); } .method-grid { grid-template-columns: 1fr 1fr; } .method h2 { font-size: min(7.6vw, 14vh); }
 }
 /* ---------- narrow windows: sections move to a line at the bottom ---------- */
 @media (max-width: 860px) {
@@ -252,7 +252,7 @@ footer { background: #0e0218; color: #fff; padding: 48px var(--pad) 48px; font-s
 @media (max-width: 639px) {
   .cover { padding-top: calc(var(--bar) + 6px); } .cover h1 { font-size: min(23vw, 13vh); } .tag { font-size: 16px; line-height: 1.28; margin-top: .7em; } #find { margin-top: .5em; } .ways { margin-top: .2em; font-size: 15px; gap: 0 1em; } .ways .hint { display: none; } #status { font-size: 14px; }
   .g-num { font-size: min(46vw, 26vh); } .g-city { font-size: min(12vw, 7vh); } .g-sub { font-size: 15.5px; margin-top: .5em; line-height: 1.3; } .g-list button { flex-direction: column; padding: 10px 6px 10px 12px; font-size: 14px; min-height: 84px; }
-  .last { padding-bottom: 84px; } .bar { height: 38px; --end: 14px; } .bar .who { font-size: 15.5px; gap: .3em; } .bar.big .who { font-size: 25px; } .bar.mid { height: 50px; } .bar.mid .who { font-size: 20px; } .rank { min-height: 1900px; }
+  .last { padding-bottom: 74px; } .cols { height: 40vh; margin-top: 5vh; } .fut-head { min-height: 0; } .bar { height: 38px; --end: 14px; } .bar .who { font-size: 14.5px; gap: 0; left: 14px; } .bar.big .who { font-size: 23px; } .bar.big b, .bar.mid b { min-width: 2.05em; } .bar[aria-current]::after { width: 7px; } .gauge i { top: -38px; height: 50px; width: 11px; } .arc { font-size: 13px; } .bar.mid { height: 50px; } .bar.mid .who { font-size: 18px; } .rank { min-height: 1900px; }
   .wk-cells i { height: 44px; font-size: 0; } .wk-cells i.best::after { height: 7px; } .wk-cells i.over { box-shadow: inset 0 8px 0 #0e0218; } .wk-cells i.now { box-shadow: inset 0 0 0 3px #fff; } .wk-sum { font-size: 15px; }
   .g-seg { padding-left: 4px; } .g-seg b { font-size: 11px; writing-mode: vertical-rl; transform: rotate(180deg); } .gauge { height: 130px; } .gauge em { font-size: 13px; }
   .figs.small span { font-size: 14px; } .read span { font-size: 14px; } .scale { grid-template-columns: repeat(3, 1fr); } .col .yr { font-size: 11px; left: 2px; } .col .v { left: 2px; }

@@ -94,7 +94,7 @@ const POSE = {
       : { x: W * 0.83, y: H * 0.58, r: H * 0.56, q: looking(c.lat - 8, c.lon + 12), tw: heat.cover, rods: 1, flag: c };
   },
   horizon(c) {
-    const r = tall ? Math.max(W * 1.15, H * 0.62) : H * 1.06, apex = tall ? H * (phone ? 0.74 : 0.75) : H * 0.8;
+    const r = tall ? Math.max(W * 1.15, H * 0.62) : H * 1.06, apex = tall ? H * (phone ? 0.74 : 0.75) : H * 0.71;
     return { x: tall ? W * 0.5 : W * 0.73, y: apex + r, r, q: onHorizon(c, distOf(r)), tw: c.tw == null ? heat.cover : c.tw, rods: 1, arcs: 1 };
   },
   field() {
@@ -104,14 +104,14 @@ const POSE = {
   rank() {
     const c = rankCity || home();
     return tall
-      ? { x: W * (phone ? 1.04 : 1), y: H * 0.64, r: W * (phone ? 0.62 : 0.56), q: looking(c.lat - 6, c.lon + 22), tw: heat.rank, rods: 1, flag: c }
+      ? { x: W * (phone ? 1.12 : 1), y: H * 0.64, r: W * 0.56, q: looking(c.lat - 6, c.lon + 22), tw: heat.rank, rods: 1, flag: c }
       : { x: W * 0.87, y: H * 0.6, r: H * 0.52, q: looking(c.lat - 6, c.lon + 14), tw: heat.rank, rods: 1, flag: c };
   },
   city() {
     const c = home();
     return tall
       ? { x: W * 0.5, y: H * 1.1, r: W * (phone ? 1.02 : 0.92), q: looking(c.lat - 27, c.lon + 4), tw: heat.city, rods: 1, flag: c }
-      : { x: W * 0.95, y: H * 0.82, r: H * 0.74, q: looking(c.lat - 14, c.lon + 18), tw: heat.city, rods: 1, flag: c };
+      : { x: W * 0.98, y: H * 0.82, r: H * 0.72, q: looking(c.lat - 14, c.lon + 18), tw: heat.city, rods: 1, flag: c };
   },
   tools() {
     const c = home();
@@ -131,7 +131,7 @@ const POSE = {
   },
   last() {
     const c = home();
-    return { x: W * 0.5, y: H * 0.6, r: Math.min(W * 0.46, H * 0.4), q: looking(c.lat * 0.6, c.lon), sky: NIGHT, rods: 1, spin: 1 };
+    return { x: W * 0.5, y: H * (tall ? 0.6 : 0.62), r: Math.min(W * 0.46, H * (tall ? 0.4 : 0.34)), q: looking(c.lat * 0.6, c.lon), sky: NIGHT, rods: 1, spin: 1 };
   }
 };
 // Which pose holds over which stretch of scroll. Between two stretches the camera flies.
@@ -233,7 +233,7 @@ async function init() {
     if (i < nx && j < ny) idx.push(k, k + 1, k + nx + 2, k, k + nx + 2, k + nx + 1);
   }
   const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2)); geo.setIndex(idx);
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2)); geo.setAttribute('normal', geo.attributes.position); geo.setIndex(idx);
   const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
   const e = (p) => texture(tex, p);
   // Land height is stored as a square root, sea depth likewise. Heights are drawn far taller than real.
@@ -283,7 +283,7 @@ async function init() {
       for (let k = 0; k < 2; k++) { const o = i * 2 + k; p.set([Math.sin(a), Math.cos(a), 0], o * 3); sd[o] = k - 0.5; }
       if (i < n) ix.push(i * 2, i * 2 + 1, i * 2 + 3, i * 2, i * 2 + 3, i * 2 + 2);
     }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('side', new THREE.BufferAttribute(sd, 1)); g.setIndex(ix);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('side', new THREE.BufferAttribute(sd, 1)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(p.length), 3)); g.setIndex(ix);
     const mt = new THREE.MeshBasicNodeMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false }), R = uniform(1), x = attribute('position', 'vec3').x;
     mt.positionNode = positionLocal.mul(R.add(attribute('side', 'float').mul(U.width)));
     mt.colorNode = U.ink;
@@ -398,7 +398,7 @@ function frame(t) {
   if (gl) { const s = P.open > 0.98 ? '' : smooth(0.75, 1, P.open).toFixed(2), a = $('ascii').style; if (a.opacity !== s) a.opacity = s; } // the characters arrive when the map lies flat
   // The big number stands still in the window and only shows while its horizon does.
   const w = where(scrollY), gA = keys[w.i].mark, gB = keys[w.j].mark;
-  root.classList.toggle('g-off', !(gA && (gB || w.t < 0.1)));
+  root.classList.toggle('g-off', !(gA && (gB || w.t < 0.1) && $('status').getBoundingClientRect().bottom < 70));
   paintSky(P.sky);
   const s = [P.x, P.y, P.r, ...q, P.veil, P.open, P.rods, P.arcs, P.mapH || 0].map((v) => v.toFixed(4)).join() + skyWas + rodList.length + (P.flag ? P.flag.name + P.flag.tw : '');
   if (s !== sig) {
@@ -438,17 +438,19 @@ function marks(P) {
   [['arc31', 31], ['arc35', 35]].forEach(([id, v]) => {
     const el = $(id); el.style.opacity = P.arcs > 0.9 && gl ? 1 : 0;
     if (P.arcs < 0.5) return;
-    const R = 1 + rise(v), rad = (F * R) / Math.sqrt(d * d - R * R), x = Math.min(W - (phone ? 16 : 40), P.x + rad * (tall ? 1 : 0.19)), dy = Math.sqrt(Math.max(0, rad * rad - Math.max(0, x - el.offsetWidth - P.x) ** 2));
-    el.style.transform = `translate(${(x - el.offsetWidth).toFixed(1)}px, ${(v === 31 ? P.y - Math.sqrt(Math.max(0, rad * rad - (x - P.x) ** 2)) + 6 : P.y - dy - el.offsetHeight - 4).toFixed(1)}px)`;
+    const R = 1 + rise(v), rad = (F * R) / Math.sqrt(d * d - R * R), x = phone && v === 31 ? 14 + el.offsetWidth : !tall && v === 31 ? Math.min(W - 20, P.x + 44 + el.offsetWidth) : Math.min(W - (phone ? 16 : 40), P.x + rad * (tall ? 1 : 0.19)), dy = Math.sqrt(Math.max(0, rad * rad - Math.max(0, x - el.offsetWidth - P.x) ** 2));
+    el.style.transform = `translate(${(x - el.offsetWidth).toFixed(1)}px, ${(v === 31 ? P.y - Math.sqrt(Math.max(0, rad * rad - ((phone ? 14 : x) - P.x) ** 2)) + 6 : P.y - dy - el.offsetHeight - 4).toFixed(1)}px)`;
   });
   const c = P.flag, inRank = keys[P.key] && keys[P.key].pose === POSE.rank;
   if (!c || (phone && inRank) || c.tw == null || P.rods < 0.9 || P.veil > 0.1) { flag.hidden = true; return; }
   const p = project(P, unit(c.lat, c.lon), rise(c.tw));
-  flag.hidden = !(p.near && p.x > 0 && p.x < W && p.y > 60 && p.y < H - 40);
+  flag.hidden = !(p.near && p.x > 0 && p.x < W && p.y > 60 && p.y < H - (phone ? 120 : 40));
   if (flag.hidden) return;
   if (window.HG && window.HG.flag) window.HG.flag(c);
   const w = flag.offsetWidth, h = flag.offsetHeight, x = clamp(phone ? p.x - w / 2 : p.x + w + 28 < W ? p.x + 22 : p.x - w - 22, 8, W - w - 8);
-  flag.style.transform = `translate(${x.toFixed(1)}px, ${(phone ? p.y - h - 22 : p.y - h / 2).toFixed(1)}px)`;
+  let y = phone ? p.y + 24 : p.y - h / 2;
+  if (inRank) { const s = box('rankScale'); if (y < s.top + 40 && y + h > s.top) y = s.top + 44; } // keep the 31 and 35 labels clear
+  flag.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
 }
 
 // ---------- turn it by hand, tap it to read any place ----------
@@ -487,7 +489,7 @@ function story() {
   $('gTitle').textContent = `${['Closest to the limit right now', 'Second closest right now', 'Third closest right now'][i]}, of 50 sampled cities`;
   $('gNum').textContent = `${f1(c.tw)}°`;
   $('gCity').textContent = `${c.name}, ${c.country}`;
-  $('gSub').textContent = `Wet-bulb now, from ${f1(c.temp)} °C air at ${c.rh}% humidity. ${c.tw >= 31 ? 'Past the 31 °C limit for a healthy adult.' : `${f1(31 - c.tw)} °C under the 31 °C limit for a healthy adult.`}`;
+  $('gSub').textContent = `Wet-bulb now, from ${f1(c.temp)} °C air at ${c.rh}% humidity. ${c.tw >= 31 ? 'Past the 31 °C limit for a healthy adult.' : `${f1(31 - c.tw)} °C under the 31 °C limit for a healthy adult.`}`;
   $('gList').querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-current', String(k === i)));
 }
 $('gList').addEventListener('click', (e) => {
