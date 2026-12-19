@@ -20,21 +20,7 @@ const wday = (d) => new Date(d + 'T12:00').toLocaleDateString(undefined, { weekd
 const wdayLong = (d) => new Date(d + 'T12:00').toLocaleDateString(undefined, { weekday: 'long' });
 
 // 50 cities across the world's hot and humid belts, both hemispheres.
-const CITIES = [
-  ['Dubai', 'UAE', 25.20, 55.27], ['Doha', 'Qatar', 25.29, 51.53], ['Kuwait City', 'Kuwait', 29.38, 47.99], ['Riyadh', 'Saudi Arabia', 24.71, 46.68],
-  ['Jeddah', 'Saudi Arabia', 21.49, 39.19], ['Karachi', 'Pakistan', 24.86, 67.01], ['Mumbai', 'India', 19.08, 72.88], ['Delhi', 'India', 28.61, 77.21],
-  ['Kolkata', 'India', 22.57, 88.36], ['Chennai', 'India', 13.08, 80.27], ['Dhaka', 'Bangladesh', 23.81, 90.41], ['Colombo', 'Sri Lanka', 6.93, 79.86],
-  ['Yangon', 'Myanmar', 16.84, 96.17], ['Bangkok', 'Thailand', 13.76, 100.50], ['Ho Chi Minh City', 'Vietnam', 10.82, 106.63], ['Manila', 'Philippines', 14.60, 120.98],
-  ['Jakarta', 'Indonesia', -6.21, 106.85], ['Singapore', 'Singapore', 1.29, 103.85], ['Kuala Lumpur', 'Malaysia', 3.14, 101.69], ['Hong Kong', 'China', 22.32, 114.17],
-  ['Shanghai', 'China', 31.23, 121.47], ['Tokyo', 'Japan', 35.68, 139.69], ['Darwin', 'Australia', -12.46, 130.84], ['Brisbane', 'Australia', -27.47, 153.03],
-  ['Perth', 'Australia', -31.95, 115.86], ['Port Moresby', 'Papua New Guinea', -9.44, 147.18], ['Lagos', 'Nigeria', 6.45, 3.39], ['Accra', 'Ghana', 5.60, -0.19],
-  ['Kinshasa', 'DR Congo', -4.44, 15.27], ['Dar es Salaam', 'Tanzania', -6.79, 39.21], ['Mombasa', 'Kenya', -4.04, 39.67], ['Khartoum', 'Sudan', 15.50, 32.56],
-  ['Cairo', 'Egypt', 30.04, 31.24], ['Durban', 'South Africa', -29.86, 31.02], ['Maputo', 'Mozambique', -25.97, 32.57], ['Dakar', 'Senegal', 14.72, -17.47],
-  ['Lima', 'Peru', -12.05, -77.04], ['Rio de Janeiro', 'Brazil', -22.91, -43.17], ['Manaus', 'Brazil', -3.12, -60.02], ['Recife', 'Brazil', -8.05, -34.88],
-  ['Asunción', 'Paraguay', -25.26, -57.58], ['Buenos Aires', 'Argentina', -34.60, -58.38], ['Guayaquil', 'Ecuador', -2.17, -79.92], ['Barranquilla', 'Colombia', 10.96, -74.80],
-  ['Panama City', 'Panama', 8.98, -79.52], ['Havana', 'Cuba', 23.11, -82.37], ['Mérida', 'Mexico', 20.97, -89.59], ['Miami', 'USA', 25.76, -80.19],
-  ['Houston', 'USA', 29.76, -95.37], ['Phoenix', 'USA', 33.45, -112.07]
-].map(([name, country, lat, lon]) => ({ name, country, lat, lon }));
+const CITIES = window.HG_CITIES.map(([name, country, lat, lon]) => ({ name, country, lat, lon }));
 
 // Continuous colour scale for wet-bulb, shared by map, legend and explorer.
 const STOPS = [[14, '#2c3e66'], [18, '#4f8aa8'], [22, '#f2d66b'], [25, '#f6a23a'], [27, '#ec6a2a'], [29.5, '#d12f1c'], [32.5, '#8e1430'], [36, '#3b0a1c']];
@@ -102,20 +88,41 @@ function logFetch(url, res) {
 
 // Responses are cached for 10 minutes so reloads don't spend the free API's rate limit.
 let maxAge = 600000; // lowered briefly by the auto-refresh so it skips the cache
-async function getJSON(url, ttl = maxAge) {
+async function getJSON(url, ttl = maxAge, proxy) {
   const key = 'hg:' + url;
-  if (ttl) try { const c = JSON.parse(localStorage.getItem(key)); if (c && Date.now() - c.at < ttl) { getJSON.at = c.at; logFetch(url, `cache ${Math.round((Date.now() - c.at) / 60000)}m`); return c.data; } } catch (e) {}
-  getJSON.at = Date.now();
+  const read = () => { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } };
+  getJSON.stale = false;
+  if (ttl) { const c = read(); if (c && Date.now() - c.at < ttl) { getJSON.at = c.at; logFetch(url, `cache ${Math.round((Date.now() - c.at) / 60000)}m`); return c.data; } }
   bar.start();
-  let r;
   const t0 = performance.now();
-  try { r = await fetch(url); } finally { bar.end(); }
-  logFetch(url, `${r.status} ${Math.round(performance.now() - t0)}ms`);
-  if (!r.ok) throw new Error(r.status === 429 ? 'the free weather API is busy, wait a minute' : `HTTP ${r.status}`);
-  const data = await r.json();
-  if (ttl) try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), data })); } catch (e) {}
-  return data;
+  // One attempt with a 12 s timeout. Returns the parsed body or throws.
+  const attempt = async (u) => {
+    const ac = new AbortController(), timer = setTimeout(() => ac.abort(), 12000);
+    try {
+      const r = await fetch(u, { signal: ac.signal });
+      logFetch(url, `${r.status} ${Math.round(performance.now() - t0)}ms`);
+      if (!r.ok) throw new Error(r.status === 429 ? 'the free weather API is busy, wait a minute' : `HTTP ${r.status}`);
+      return await r.json();
+    } catch (e) { throw e.name === 'AbortError' ? new Error('timed out after 12 s') : e; }
+    finally { clearTimeout(timer); }
+  };
+  try {
+    let data;
+    // Cached edge function first for the fixed sets. Direct Open-Meteo if it is missing, failing or not JSON.
+    if (proxy) { try { data = await attempt(proxy); } catch (e) { data = undefined; } }
+    if (data === undefined) data = await attempt(url);
+    getJSON.at = Date.now();
+    if (ttl) try { localStorage.setItem(key, JSON.stringify({ at: getJSON.at, data })); } catch (e) {}
+    return data;
+  } catch (e) {
+    const c = read();
+    if (c && c.data) { getJSON.at = c.at; getJSON.stale = true; logFetch(url, `stale ${ageText(c.at)}`); return c.data; }
+    throw e;
+  } finally { bar.end(); }
 }
+const ageText = (at) => { const m = Math.round((Date.now() - at) / 60000); return m < 60 ? `${m} min old` : `${Math.round(m / 60)} h old`; };
+// Visible note when getJSON had to serve saved data.
+const staleNote = () => (getJSON.stale ? ` Live update failed, showing saved data (${ageText(getJSON.at)}).` : '');
 
 // ---------- Live world map ----------
 const world = L.map('world', { zoomControl: false, scrollWheelZoom: false, zoomSnap: 0.25, wheelPxPerZoomLevel: 90, worldCopyJump: true, attributionControl: true, minZoom: 2 });
@@ -145,7 +152,7 @@ addEventListener('resize', () => world.invalidateSize());
 async function loadWorld() {
   $('rankSub').textContent = 'Sampling 50 cities live…';
   const url = `${API}?latitude=${CITIES.map((c) => c.lat).join(',')}&longitude=${CITIES.map((c) => c.lon).join(',')}&current=${VARS}&timezone=auto`;
-  const data = await getJSON(url);
+  const data = await getJSON(url, maxAge, '/api/world?set=cities');
   ranked = CITIES.map((c, i) => {
     const cur = data[i].current;
     const tw = H.wetBulb(cur.temperature_2m, cur.relative_humidity_2m, cur.surface_pressure);
@@ -172,7 +179,7 @@ async function loadWorld() {
   const top = ranked[0];
   $('rankTitle').textContent = `50 cities, ranked by how close they are to the limit`;
   if (!city) heroStat(top); else heroCards();
-  $('rankSub').textContent = `${f1(top.tw)} °C wet-bulb · live from 50 cities · ${new Date(lastAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })} your time · tap a city for its forecast`;
+  $('rankSub').textContent = `${f1(top.tw)} °C wet-bulb · live from 50 cities · ${new Date(lastAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })} your time · tap a city for its forecast${staleNote()}`;
   // Bars share the map's 14 to 36 °C scale, with the 31° and 35° limits marked on every track.
   const pos = (v) => Math.max(2, Math.min(100, ((v - 14) / (36 - 14)) * 100));
   $('rank').innerHTML = ranked.slice(0, 12).map((c, i) => `
@@ -409,6 +416,7 @@ async function pick(c, opt = {}) {
     projection(c);
   } catch (e) {
     status(`Couldn't reach the forecast service (${e.message}). Check your connection and try again.`, true);
+    $('status').append(' ', retryBtn(() => pick(c)));
   } finally {
     $('headline').classList.remove('skeleton');
   }
@@ -823,8 +831,8 @@ const fmtLL = (lat, lon) => `${Math.abs(lat).toFixed(1)}°${lat >= 0 ? 'N' : 'S'
 async function loadField() {
   const lats = [], lons = [], dy = (GN - GS) / (GLAT - 1);
   for (let j = 0; j < GLAT; j++) for (let i = 0; i < GLON; i++) { lats.push(+(GN - j * dy).toFixed(2)); lons.push(-180 + i * 15); }
-  const data = await getJSON(`${API}?latitude=${lats.join(',')}&longitude=${lons.join(',')}&current=${VARS}`);
-  const at = getJSON.at;
+  const data = await getJSON(`${API}?latitude=${lats.join(',')}&longitude=${lons.join(',')}&current=${VARS}`, maxAge, '/api/world?set=grid');
+  const at = getJSON.at, stale = staleNote();
   const g = data.map((d) => H.wetBulb(d.current.temperature_2m, d.current.relative_humidity_2m, d.current.surface_pressure));
   // Bilinear between the four nearest readings, wrapping round the date line.
   const val = (lat, lon) => {
@@ -840,7 +848,7 @@ async function loadField() {
     if (landMask[k]) { landN++; if (tw >= 24) warm++; }
   }
   const hi = g.reduce((b, v, i) => (v > g[b] ? i : b), 0);
-  $('fieldSub').textContent = `${g.length} live readings from Open-Meteo at ${new Date(at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })} your time, blended between points. Highest: ${f1(g[hi])} °C wet-bulb at ${fmtLL(lats[hi], lons[hi])}. ${Math.round((warm / landN) * 100)}% of land is at moderate heat risk or above.`;
+  $('fieldSub').textContent = `${g.length} live readings from Open-Meteo at ${new Date(at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })} your time, blended between points. Highest: ${f1(g[hi])} °C wet-bulb at ${fmtLL(lats[hi], lons[hi])}. ${Math.round((warm / landN) * 100)}% of land is at moderate heat risk or above.${stale}`;
   fieldOK = true; fieldPending = true;
   kickField();
 }
@@ -1029,14 +1037,30 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
   }));
 }
 
+// Visible Retry button for sections that failed to load.
+function retryBtn(fn) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'retry'; b.textContent = 'Retry';
+  b.addEventListener('click', () => { b.disabled = true; b.textContent = 'Retrying…'; fn(); });
+  return b;
+}
+function worldFail(e) {
+  $('rankSub').textContent = `Live sampling failed (${e.message}). `;
+  $('rankSub').append(retryBtn(() => loadWorld().catch(worldFail)));
+}
 // ---------- Boot ----------
 (async () => {
   explore();
   const want = new URLSearchParams(location.search).get('city');
   let top = null;
   try { top = await loadWorld(); }
-  catch (e) { $('rankSub').textContent = `Live sampling failed (${e.message}). Reload to try again.`; }
-  loadField().catch((e) => { $('fieldSub').textContent = `The live field could not load (${e.message}). Reload to try again.`; });
+  catch (e) { worldFail(e); }
+  // Planet map loads only when #field is near the viewport. Failures get a visible Retry.
+  const fieldTry = () => loadField().catch((e) => { $('fieldSub').textContent = `The live field could not load (${e.message}). `; $('fieldSub').append(retryBtn(fieldTry)); });
+  if ('IntersectionObserver' in window) {
+    const fo = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) { fo.disconnect(); fieldTry(); } }, { rootMargin: '800px 0px' });
+    fo.observe($('field'));
+  } else fieldTry();
   try {
     if (want && await searchCity(want)) return;
   } catch (e) {}

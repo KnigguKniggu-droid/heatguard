@@ -397,3 +397,6 @@ footer strong { color: var(--ink); font: 760 18px var(--display); }
   #find .go { padding: 0 18px; }
   .fig b { font-size: 32px; }
 }
+
+.retry { margin-left: 8px; padding: 4px 12px; border: 1px solid currentColor; border-radius: 999px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.retry:disabled { opacity: .6; cursor: default; }
