@@ -1,0 +1,42 @@
+/* 3D globe: pinned 300vh story between the cover and the character field. */
+.globe { --g: #ec6a2a; --g-ink: #1a0905; position: relative; height: 300vh; background: #0a0608; color: var(--ink); }
+.g-stick { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden;
+  background:
+    radial-gradient(ellipse 60% 75% at 68% 50%, color-mix(in srgb, var(--g) 62%, #0a0608) 0%, color-mix(in srgb, var(--g) 22%, #0a0608) 46%, #0a0608 78%);
+  transition: --g .9s; }
+.g-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: grab; }
+.g-canvas.drag { cursor: grabbing; }
+.g-copy { position: absolute; left: var(--pad); top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; max-width: min(62vw, 980px); pointer-events: none; z-index: 2; }
+.g-copy h2 { font-size: clamp(20px, 1.9vw, 30px); font-weight: 640; max-width: 14ch; line-height: 1.05; color: #fff; text-shadow: 0 2px 24px rgba(0,0,0,.5); }
+.g-num { margin: .08em 0 0; font-family: var(--display); font-weight: 800; font-variation-settings: "wdth" 80; letter-spacing: -.045em; line-height: .86;
+  font-size: clamp(120px, 23vw, 460px); color: #fff; text-shadow: 0 6px 60px color-mix(in srgb, var(--g) 70%, #000); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.g-num sup { font-size: .38em; vertical-align: top; position: relative; top: .1em; font-weight: 700; letter-spacing: 0; }
+.g-city { margin: .12em 0 0; font-size: clamp(34px, 5.4vw, 104px); font-weight: 720; line-height: .95; letter-spacing: -.03em; color: #fff; font-variation-settings: "wdth" 88; text-shadow: 0 2px 30px rgba(0,0,0,.55); }
+.g-sub { margin: .8em 0 0; max-width: 34ch; color: rgba(255,255,255,.88); font-size: clamp(15px, 1.15vw, 20px); line-height: 1.4; text-shadow: 0 1px 14px rgba(0,0,0,.6); }
+.g-list { position: absolute; right: var(--pad); bottom: clamp(18px, 4vh, 44px); margin: 0; padding: 0; list-style: none; display: flex; gap: clamp(14px, 2.4vw, 40px); z-index: 3; }
+.g-list button { all: unset; cursor: pointer; display: grid; gap: 2px; padding: 8px 2px 6px; border-top: 4px solid rgba(255,255,255,.28); color: rgba(255,255,255,.7); font: 600 clamp(14px, 1.2vw, 20px)/1.15 var(--display); min-width: 7ch; }
+.g-list button b { font-size: 1.5em; font-weight: 800; letter-spacing: -.02em; color: inherit; font-variant-numeric: tabular-nums; }
+.g-list button[aria-current="true"] { border-top-color: #fff; color: #fff; }
+.g-list button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.g-note { position: absolute; left: var(--pad); bottom: clamp(18px, 4vh, 44px); margin: 0; font-size: 14px; color: rgba(255,255,255,.75); z-index: 3; }
+.g-fallback { position: absolute; left: var(--pad); right: var(--pad); bottom: 80px; margin: 0; padding: 18px 20px; background: rgba(10,6,8,.8); border-left: 6px solid var(--g); font-size: 17px; z-index: 4; }
+.g-fallback[hidden] { display: none; }
+/* No 3D, or reduced motion: no pin, the same content flows in the page. */
+.globe.g-static { height: auto; }
+.globe.g-static .g-stick { position: relative; height: auto; min-height: 0; padding: 72px 0 40px; display: grid; }
+.globe.g-static .g-canvas { position: relative; inset: auto; height: min(88vw, 78vh); order: 2; }
+.globe.g-static.g-nogl .g-canvas { display: none; }
+.globe.g-static .g-copy { position: relative; left: auto; top: auto; bottom: auto; padding: 0 var(--pad); max-width: none; order: 1; }
+.globe.g-static .g-list { position: relative; right: auto; bottom: auto; padding: 0 var(--pad); order: 3; flex-wrap: wrap; }
+.globe.g-static .g-note { position: relative; left: auto; bottom: auto; padding: 14px var(--pad) 0; order: 4; }
+.globe.g-static .g-fallback { position: relative; left: auto; right: auto; bottom: auto; margin: 16px var(--pad) 0; order: 3; }
+@media (max-width: 760px) {
+  .g-copy { justify-content: flex-start; padding-top: clamp(64px, 11vh, 96px); max-width: none; right: var(--pad); }
+  .g-copy h2 { max-width: 20ch; font-size: 18px; }
+  .g-num { font-size: clamp(110px, 38vw, 200px); }
+  .g-city { font-size: clamp(30px, 9vw, 48px); }
+  .g-sub { display: none; }
+  .g-note { display: none; }
+  .g-list { left: var(--pad); right: var(--pad); justify-content: space-between; bottom: 14px; }
+  .g-list button { min-width: 0; font-size: 13px; }
+}

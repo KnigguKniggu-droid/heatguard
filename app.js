@@ -170,6 +170,9 @@ async function loadWorld() {
   });
 
   const top = ranked[0];
+  // Hand the live cities to the 3D globe module (globe.js), which may load before or after this point.
+  window.HG = { ranked, ramp, pick, land: { mask: landMask, cols: AC, rows: AR, north: AN, south: AS } };
+  window.dispatchEvent(new CustomEvent('hg:cities', { detail: window.HG }));
   $('rankTitle').textContent = `50 cities, ranked by how close they are to the limit`;
   if (!city) heroStat(top); else heroCards();
   $('rankSub').textContent = `${f1(top.tw)} °C wet-bulb · live from 50 cities · ${new Date(lastAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })} your time · tap a city for its forecast`;
