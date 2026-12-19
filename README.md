@@ -11,7 +11,7 @@ Built for STEM For Tomorrow 2026.
 ## What it does
 
 - Maps current wet-bulb temperature in 50 cities and across a 240-point global grid.
-- Turns a live 3D globe (Three.js, WebGPU with a WebGL 2 fallback) through the three cities closest to the limit.
+- Keeps one live 3D Earth (Three.js, WebGPU with a WebGL 2 fallback, then a 2D canvas) behind the whole page. The land is coloured by the 240 readings. The sky takes the colour of the number on the screen.
 - Forecasts 7 days of hourly risk for any city, and marks the coolest two daylight hours of each day.
 - Adjusts a personal planning limit for who is going outside and what they are doing.
 - Shows the share of 31 GFS ensemble runs that pass that limit, hour by hour. This share is not calibrated.
