@@ -449,7 +449,7 @@ function gauge() {
   $('nowNum').textContent = `${f1(now.tw)}°`;
   $('gauge').innerHTML = segs.map(([a, b, k]) => `<span class="g-seg${now.band.key === k ? ' on' : ''}" style="left:${pos(a)}%;width:${pos(b) - pos(a)}%;background:${BAND[k]};color:${inkOn(rgb(BAND[k]))}"><b>${k === 'lethal' ? '' : H.BANDS.find((x) => x.key === k).label}</b></span>${a > lo ? `<em style="left:${pos(a)}%">${a}°</em>` : ''}`).join('') + `<i style="left:clamp(11px, ${pos(now.tw)}%, calc(100% - 11px))"></i>`;
   $('gauge').setAttribute('aria-label', `Wet-bulb now ${f1(now.tw)} °C, ${now.band.label} risk, on a scale from 10 to 36 °C`);
-  $('gaugeCap').innerHTML = `<strong>${now.band.label} risk now</strong> ${f1(now.temp)} °C air, ${now.rh}% humidity. Wet-bulb${+$('warming').value ? ', measured today, before warming' : ' right now'}.`;
+  $('gaugeCap').innerHTML = `<strong>${now.band.label} risk now</strong> ${f1(now.temp)} °C air, ${now.rh}% humidity. Wet-bulb${+$('warming').value ? ', live now, before warming' : ' right now'}.`;
 }
 
 // ---------- Hourly chart ----------
