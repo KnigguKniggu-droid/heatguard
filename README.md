@@ -4,19 +4,25 @@ Live wet-bulb heat risk for any city: the measure of whether sweat can still coo
 
 Live site: https://heatguard-kartikeya-lathi.vercel.app
 
+Devpost: https://devpost.com/software/heatguard-84adhc
+
 Built for STEM For Tomorrow 2026.
 
 ## What it does
 
 - Maps current wet-bulb temperature in 50 cities and across a 240-point global grid.
+- Turns a live 3D globe (Three.js, WebGPU with a WebGL 2 fallback) through the three cities closest to the limit.
 - Forecasts 7 days of hourly risk for any city, and marks the coolest two daylight hours of each day.
 - Adjusts a personal planning limit for who is going outside and what they are doing.
+- Shows the share of 31 GFS ensemble runs that pass that limit, hour by hour. This share is not calibrated.
 - Shows a climate what-if (+0 to +4 °C) and a model projection of high-risk days from the 1960s to the 2040s.
 - Explains the temperature and humidity relationship with an interactive 3D surface.
 
 ## How it works
 
 `heat.js` solves the psychrometric equation by bisection, using Bolton (1980) saturation vapour pressure and live surface pressure. Stull (2011) is an independent cross-check. It also computes the NWS heat index and a shade WBGT estimate.
+
+`ensemble.js` applies the same equation to every ensemble run. `api/world.js` is a small Vercel function that caches weather responses for all visitors. It accepts only known request types and validated coordinates. If it is missing or fails, the app calls Open-Meteo directly, then falls back to saved data.
 
 Reference limits: 31 °C measured in healthy young adults (Vecellio et al. 2022) and 35 °C theoretical (Sherwood and Huber 2010). The risk bands are HeatGuard's own.
 
@@ -25,11 +31,11 @@ Reference limits: 31 °C measured in healthy young adults (Vecellio et al. 2022)
 No build step and no API keys.
 
     python -m http.server 8765
-    node --test test/heat.test.js
+    npm test
 
 ## Data and libraries
 
-Open-Meteo (forecast, geocoding, air quality, climate; CC BY 4.0), BigDataCloud reverse geocoding, Esri World Dark Gray basemap, Natural Earth land outline, Leaflet 1.9.4, Lenis 1.3.32, and the Bricolage Grotesque and JetBrains Mono fonts.
+Open-Meteo (forecast, ensemble, geocoding, air quality, climate; CC BY 4.0), BigDataCloud reverse geocoding, Esri World Dark Gray basemap, Natural Earth land outline, Three.js 0.180.0, Leaflet 1.9.4, Lenis 1.3.32, and the Bricolage Grotesque and JetBrains Mono fonts.
 
 ## AI assistance
 
