@@ -90,7 +90,7 @@ const bar = (() => {
 })();
 
 // Every request, cached or live, is written to the feed under the character field.
-const SRC = { 'api.open-meteo.com': 'forecast', 'geocoding-api.open-meteo.com': 'geocode', 'air-quality-api.open-meteo.com': 'air', 'climate-api.open-meteo.com': 'climate', 'api.bigdatacloud.net': 'revgeo' };
+const SRC = { 'api.open-meteo.com': 'forecast', 'geocoding-api.open-meteo.com': 'geocode', 'air-quality-api.open-meteo.com': 'air', 'climate-api.open-meteo.com': 'climate', 'api.bigdatacloud.net': 'revgeo', 'ensemble-api.open-meteo.com': 'ensemble' };
 const feedLog = [];
 function logFetch(url, res) {
   const u = new URL(url), n = (u.searchParams.get('latitude') || '').split(',').length;
@@ -388,6 +388,7 @@ async function pick(c, opt = {}) {
     embers.pull(m.left - h.left + sz.x / 2, m.top - h.top + sz.y / 2 - dy);
   }
   heroStat(c);
+  ensLoad(c);
   status(`Loading live forecast for ${c.name}…`);
   $('headline').classList.add('skeleton');
   document.querySelectorAll('.bar').forEach((b) => b.setAttribute('aria-pressed', b.dataset.name === c.name));
@@ -413,6 +414,52 @@ async function pick(c, opt = {}) {
     $('headline').classList.remove('skeleton');
   }
 }
+
+// ---------- Ensemble: share of forecast runs over your planning limit ----------
+const ENS_API = 'https://ensemble-api.open-meteo.com/v1/ensemble';
+const ENS_VARS = 'temperature_2m,relative_humidity_2m,surface_pressure';
+let ens = { c: null, state: 'idle' }, hoursCity = null;
+function ensLoad(c) {
+  ens = { c, state: 'loading' };
+  ensRender();
+  getJSON(`${ENS_API}?latitude=${c.lat}&longitude=${c.lon}&hourly=${ENS_VARS}&models=gfs_seamless&forecast_days=7&timezone=auto`)
+    .then((d) => { if (city !== c) return; ens = { c, state: 'ok', data: d }; ensRender(); })
+    .catch((e) => { if (city !== c) return; ens = { c, state: 'error', msg: e.message }; ensRender(); });
+}
+function ensRender() {
+  const box = $('ens'), svg = $('ensStrip'), read = $('ensRead');
+  if (!box) return;
+  box.dataset.state = ens.c === city ? ens.state : 'loading';
+  svg.innerHTML = '';
+  if (ens.c !== city || ens.state === 'loading' || ens.state === 'idle') { read.textContent = 'Loading the forecast runs…'; svg.removeAttribute('aria-label'); return; }
+  if (ens.state === 'error') { read.innerHTML = `Couldn't load the forecast runs (${esc(ens.msg)}). <button type="button" id="ensRetry">Try again</button>`; svg.removeAttribute('aria-label'); return; }
+  if (hoursCity !== city || !hours.length) return;
+  const lim = limit(), d = ens.data;
+  const series = Ensemble.exceedance(d.hourly, lim, city.data.elevation ?? d.elevation, +$('warming').value);
+  const members = Ensemble.memberSuffixes(d.hourly).length;
+  const top = Ensemble.peak(series, now && now.time);
+  const W = svg.clientWidth || 600, Ht = 64, l = 38, r = 8, t = 6, b = 4, inner = W - l - r, base = Ht - b, ph = base - t;
+  const idx = new Map(hours.map((h, i) => [h.time, i]));
+  const xi = (i) => l + (i / (hours.length - 1)) * inner, bw = Math.max(1, inner / hours.length - 0.6);
+  let s = [100, 50, 0].map((v) => `<text x="${l - 8}" y="${base - ph * v / 100 + 4}" text-anchor="end" font-size="11" fill="currentColor" opacity=".7">${v}%</text><line x1="${l}" x2="${W - r}" y1="${base - ph * v / 100}" y2="${base - ph * v / 100}" stroke="currentColor" opacity="${v === 50 ? .14 : .08}"/>`).join('');
+  hours.forEach((h, i) => { if (h.time.endsWith('T00:00') && i) s += `<line x1="${xi(i)}" x2="${xi(i)}" y1="${t}" y2="${base}" stroke="currentColor" opacity=".1"/>`; });
+  series.forEach((h) => {
+    const i = idx.get(h.time);
+    if (i === undefined || h.p === null || h.p === 0) return;
+    const bh = Math.max(1.5, ph * h.p);
+    s += `<rect class="ens-bar${now && h.time < now.time.slice(0, 13) ? ' past' : ''}" x="${(xi(i) - bw / 2).toFixed(1)}" y="${(base - bh).toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}"/>`;
+  });
+  svg.setAttribute('viewBox', `0 0 ${W} ${Ht}`);
+  svg.innerHTML = s;
+  const pct = top ? Math.round(top.p * 100) : 0;
+  const text = !top ? `No forecast runs available for the ${lim} °C limit.`
+    : top.over === 0 ? `No forecast run passes ${lim} °C this week (${top.n} runs checked).`
+    : `Highest chance of passing ${lim} °C: ${pct}%, ${wdayLong(top.time.slice(0, 10))} ${hhmm(top.time)} (${top.over} of ${top.n} forecast runs)`;
+  read.textContent = text;
+  svg.setAttribute('aria-label', `Share of ${members} forecast runs at or above ${lim} °C wet-bulb, hour by hour for 7 days. ${text}`);
+}
+document.addEventListener('click', (e) => { if (e.target.id === 'ensRetry' && city) { ensLoad(city); } });
+new ResizeObserver(() => { if (ens.state === 'ok') ensRender(); }).observe($('ensStrip'));
 
 function update() {
   if (!city || !city.data) return;
@@ -447,6 +494,8 @@ function update() {
     : `No hour in the next 7 days goes over it.`}`;
   gauge();
   draw();
+  hoursCity = city;
+  ensRender();
 }
 
 // Week grid: 7 rows of 24 hours. The same hours as the chart, so pointing at a square reads it there.
