@@ -939,7 +939,12 @@ async function projection(c) {
 }
 
 // ---------- Search and location ----------
+// Compares names without case or accents, so "bogota" matches "Bogotá".
+const plain = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
 async function searchCity(q) {
+  // A sampled city keeps the same coordinates everywhere: ranking, link, search and saved projection.
+  const known = CITIES.find((c) => plain(c.name) === plain(q));
+  if (known) { await pick(known); return true; }
   status(`Searching for ${q}…`);
   const j = await getJSON(`${GEO}?name=${encodeURIComponent(q)}&count=1`);
   const g = j.results && j.results[0];
