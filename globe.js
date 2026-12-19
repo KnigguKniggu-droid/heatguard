@@ -201,13 +201,13 @@ function resize() {
   camera.aspect = cw / ch;
   const tall = cw < ch * 0.9, fov = camera.fov * D2R, half = Math.tan(fov / 2);
   // Fit the globe (radius ~1.25 with columns and rim) to 92% of the short side, then slide it into the open side.
-  const fit = tall ? 1.3 / (0.5 * 0.96 * (cw / ch)) : 1.3 / (0.5 * 0.78);
+  const fit = tall ? 1.3 / (0.5 * (cw > 760 ? 0.84 : 0.96) * (cw / ch)) : 1.3 / (0.5 * 0.78);
   const dist = fit / (2 * half) * (tall ? 0.95 : 1) * 1; camera.position.set(0, 0, Math.max(2.6, dist * (tall ? 1 : 1)));
   camera.near = 0.1; camera.far = 50;
   camera.updateProjectionMatrix();
   const halfH = camera.position.z * half, halfW = halfH * camera.aspect;
   pitchG.position.x = tall ? 0 : halfW * 0.4;
-  pitchG.position.y = tall ? -halfH * 0.26 : 0;
+  pitchG.position.y = tall ? -halfH * (cw > 760 ? 0.33 : 0.26) : 0;
   atmo.position.copy(pitchG.position);
   draw();
 }

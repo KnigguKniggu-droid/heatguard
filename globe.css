@@ -40,3 +40,15 @@
   .g-list { left: var(--pad); right: var(--pad); justify-content: space-between; bottom: 14px; }
   .g-list button { min-width: 0; font-size: 13px; }
 }
+/* Tall windows: words at the top, globe below them, and the list above the section bar. */
+@media (min-width: 761px) and (max-aspect-ratio: 1/1) {
+  .g-copy { justify-content: flex-start; padding-top: 110px; max-width: none; right: var(--pad); }
+  .globe .g-copy h2 { font-size: clamp(40px, 6vw, 72px); max-width: 18ch; }
+  .g-num { font-size: clamp(180px, 30vw, 380px); }
+  .g-city { font-size: clamp(48px, 8vw, 110px); }
+  .g-sub { max-width: 48ch; font-size: 20px; }
+}
+@media (max-width: 1080px) {
+  .globe:not(.g-static) .g-list { bottom: 88px; }
+  .globe:not(.g-static) .g-note { bottom: 96px; max-width: 24ch; }
+}

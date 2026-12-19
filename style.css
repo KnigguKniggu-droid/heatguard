@@ -452,3 +452,14 @@ section h2#headline { font-size: clamp(40px, 6.2vw, 100px); max-width: 16ch; let
 .ens-read button { font: inherit; color: var(--accent-soft); background: none; border: 0; border-bottom: 1px solid currentColor; padding: 0; cursor: pointer; }
 .ens[data-state="loading"] .ens-read { color: var(--mute); }
 @media (max-width: 600px) { .ens-read { margin-left: 0; } }
+
+/* Wide screens: the live number sits beside the headline, so the map and the ranking are on the first screen. */
+@media (min-width: 1000px) {
+  #field > .wrap, #ranking > .wrap { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: clamp(32px, 5vw, 88px); align-items: end; }
+  #field > .wrap > *, #ranking > .wrap > * { grid-column: 1 / -1; min-width: 0; }
+  #field .bignum, #ranking .bignum { grid-column: 1; flex-direction: column; gap: 14px; margin: 0 0 28px; }
+  #field .bignum b, #ranking .bignum b { font-size: clamp(96px, 11vw, 210px); }
+  #field .field-head, #ranking .rank-head { grid-column: 2; display: block; margin: 0 0 28px; }
+  #field .field-head h2, #ranking .rank-head h2 { font-size: clamp(44px, 4.8vw, 92px); max-width: 16ch; margin-bottom: 12px; }
+  #field, #ranking { padding-top: 96px; }
+}
