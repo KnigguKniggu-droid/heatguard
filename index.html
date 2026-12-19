@@ -5,211 +5,195 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HeatGuard · Live wet-bulb heat risk</title>
 <meta name="description" content="Live wet-bulb temperature for any city: the measure of whether the human body can still cool itself. 7-day hourly risk forecast, safest hours outside, and a climate what-if.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2312080b'/%3E%3Cpath d='M32 10c-5 0-8 4-8 8v20a12 12 0 1 0 16 0V18c0-4-3-8-8-8z' fill='none' stroke='%23ff5a2b' stroke-width='5'/%3E%3Ccircle cx='32' cy='47' r='7' fill='%23ff5a2b'/%3E%3C/svg%3E">
-<meta name="theme-color" content="#0d0709">
-<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23ff7a10'/%3E%3Ccircle cx='32' cy='46' r='26' fill='%231d3bff'/%3E%3Cpath d='M32 26V9' stroke='%23fff' stroke-width='5'/%3E%3Ccircle cx='32' cy='10' r='6' fill='%23fff'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#ff8010">
+<meta name="color-scheme" content="light">
 <meta property="og:title" content="HeatGuard: live wet-bulb heat risk">
 <meta property="og:description" content="The number that says when heat stops being survivable. Live wet-bulb temperature for 50 cities and a 7-day hourly forecast for any city.">
 <meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Special+Gothic+Condensed+One&family=Special+Gothic:wdth,wght@75..100,400..700&family=JetBrains+Mono:wght@700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="globe.css">
+<link rel="preload" as="image" href="assets/earth.webp" crossorigin>
 </head>
 <body>
 <a class="skip" href="#find">Skip to city search</a>
 <a class="skip" href="#cityTop">Skip to the forecast</a>
 
 <div class="boot" id="boot" aria-hidden="true"><i></i></div>
+
+<!-- One Earth for the whole page. earth.js draws it here and moves it with the scroll. -->
+<div class="stage" id="stage" aria-hidden="true">
+  <canvas id="earth"></canvas>
+  <span class="arc" id="arc31">31° limit for healthy adults</span>
+  <span class="arc" id="arc35">35° limit for anyone</span>
+</div>
+<button type="button" class="flag" id="hsCity" hidden><b id="hsVal">&ndash;</b><span><strong id="hsName"></strong><small id="hsMeta"></small></span></button>
+
+<div class="topbar" id="topbar">
+  <a class="brand" href="#top">HeatGuard</a>
+  <nav class="nav" id="nav" aria-label="Sections">
+    <a href="#field">Planet</a>
+    <a href="#ranking">Ranking</a>
+    <a href="#cityTop">Forecast</a>
+    <a href="#future">Future</a>
+    <a href="#explore">Explorer</a>
+    <a href="#method">Method</a>
+  </nav>
+  <div class="live"><span id="tkAge">Reading live data</span><button id="tkBtn" type="button" aria-pressed="false" aria-label="Pause the moving Earth">Pause</button></div>
+</div>
+
 <main>
-<header class="hero" id="top">
-  <div id="world" aria-label="Live map of wet-bulb temperature in 50 cities"></div>
-  <div class="hero-glow" aria-hidden="true"></div>
-  <canvas class="embers" id="embers" aria-hidden="true"></canvas>
-  <div class="topbar" id="topbar">
-    <a class="brand" href="#top"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 10c-5 0-8 4-8 8v20a12 12 0 1 0 16 0V18c0-4-3-8-8-8z" fill="none" stroke="currentColor" stroke-width="5"/><circle cx="32" cy="47" r="7" fill="currentColor"/></svg>HeatGuard</a>
-    <nav class="nav" id="nav" aria-label="Sections">
-      <a href="#field">Planet</a>
-      <a href="#ranking">Ranking</a>
-      <a href="#cityTop">Forecast</a>
-      <a href="#future">Future</a>
-      <a href="#explore">Explorer</a>
-      <a href="#method">Method</a>
-    </nav>
-    <span class="kicker"><span class="dot"></span>Live from Open-Meteo</span>
-  </div>
-  <div class="hero-panel">
-    <div class="hero-main">
-      <h1>Is it too humid to be outside?</h1>
-      <p class="tag">Heat index says how hot it feels. <strong>Wet-bulb temperature</strong> says whether sweat can still cool you. Past 31&nbsp;°C, even healthy adults at rest start to overheat.</p>
-      <form id="find" autocomplete="off">
-        <input type="search" id="q" placeholder="Search any city" aria-label="Search any city">
-        <button class="go" type="submit">Forecast</button>
-      </form>
-      <div class="hero-row"><button class="ghost" id="locate" type="button">Use my location</button><p class="hint">or drag the map and tap anywhere on Earth</p></div>
-      <div id="status" role="status"></div>
-    </div>
-    <aside class="hero-side" id="heroSide">
-      <div class="hero-stat" id="heroStat" hidden>
-        <p class="hs-k" id="hsK">Closest to the limit right now</p>
-        <button type="button" class="hs-city" id="hsCity"><b id="hsVal">&ndash;</b><span class="hs-name" id="hsName"></span><small id="hsMeta"></small></button>
-        <div class="hs-track" aria-hidden="true"><i id="hsDot"></i><em id="hs31">31°</em><em id="hs35">35°</em></div>
-      </div>
-      <div class="hs-pick" id="hsPick" hidden>
-        <div class="hs-pick-head"><span id="hsPage">Ranked live</span><span class="hs-arrows"><button type="button" id="hsPrev" aria-label="Previous three cities">&larr;</button><button type="button" id="hsNext" aria-label="Next three cities">&rarr;</button></span></div>
-        <div class="hs-cards" id="hsCards"></div>
-      </div>
-      <div class="legend" aria-hidden="true">
-        <span>Map: wet-bulb now</span>
-        <div class="ramp"></div>
-        <div class="ticks"><b>20°</b><b>24°</b><b>28°</b><b>31°</b><b>35°</b></div>
-      </div>
-    </aside>
-  </div>
-  <div class="ticker" id="ticker" hidden>
-    <div class="tk-view" aria-hidden="true"><div class="tk-track" id="tkTrack"></div></div>
-    <div class="tk-side"><span class="tk-age" id="tkAge"></span><button class="tk-btn" id="tkBtn" type="button" aria-pressed="false">Pause</button></div>
+<header class="cover" id="top" data-stage>
+  <div class="cover-text">
+    <h1>Is it <br class="w">too <br class="n">humid <br class="w">to be <br class="n">outside?</h1>
+    <p class="tag">Heat index says how hot it feels. <strong>Wet-bulb temperature</strong> says whether sweat can still cool you. Past 31&nbsp;°C, even healthy adults at rest start to overheat.</p>
+    <form id="find" autocomplete="off">
+      <input type="search" id="q" placeholder="Search any city" aria-label="Search any city">
+      <button class="go" type="submit">Forecast</button>
+    </form>
+    <p class="ways"><button class="link" id="locate" type="button">Use my location</button> <button class="link" id="flatOpen" type="button">Open the flat map</button> <span class="hint">or tap the Earth</span></p>
+    <div id="status" role="status"></div>
   </div>
 </header>
 
 <section class="globe" id="globe" aria-labelledby="gTitle">
-  <div class="g-stick" id="gStick">
-    <canvas id="gCanvas" class="g-canvas" aria-hidden="true"></canvas>
+  <div class="g-stick" id="gStick" data-stage>
     <div class="g-copy">
-      <h2 id="gTitle">The three cities closest to the limit right now</h2>
+      <h2 id="gTitle">Closest to the limit right now</h2>
       <p class="g-num" id="gNum" aria-live="polite">&ndash;</p>
       <p class="g-city" id="gCity">Reading 50 cities live</p>
       <p class="g-sub" id="gSub">Wet-bulb temperature, the number that decides whether sweat can still cool a body.</p>
     </div>
-    <ol class="g-list" id="gList" aria-label="Top three cities"></ol>
-    <p class="g-note" id="gNote">Drag to turn the globe. Tap a column to open that city.</p>
-    <p class="g-fallback" id="gFallback" hidden>The 3D globe needs WebGL or WebGPU, and this browser has neither. The live top three are listed here instead.</p>
+    <ol class="g-list" id="gList" aria-label="Top three of 50 sampled cities"></ol>
   </div>
 </section>
 
 <section class="field" id="field">
-  <div class="wrap">
-    <div class="field-head">
+  <div class="field-head">
+    <p class="mega" id="fieldNum">&ndash;</p>
+    <div>
       <h2>The whole planet, measured just now</h2>
-      <p class="mute" id="fieldSub">Reading 240 points around the globe…</p>
-    </div>
-    <canvas id="ascii" role="img" aria-label="Character map of live wet-bulb temperature across the world. Denser, redder characters are closer to the limit."></canvas>
-    <div class="field-foot">
-      <p class="field-read" id="fieldRead">Point at the field to read any spot. Tap it for that spot's forecast.</p>
-      <pre class="feed" id="feed" aria-hidden="true"></pre>
+      <p id="fieldSub">Reading 240 points around the globe…</p>
     </div>
   </div>
+  <div class="ascii-box"><canvas id="ascii" role="img" aria-label="Character map of live wet-bulb temperature across the world. Denser characters are closer to the limit."></canvas></div>
+  <p class="field-read" id="fieldRead">Point at the map to read any spot. Tap it for that spot's forecast.</p>
+  <div class="legend" aria-hidden="true"><div class="ticks"></div><div class="ramp"></div></div>
 </section>
 
-<section class="rank band-dark" id="ranking">
-  <div class="wrap">
-    <div class="rank-head">
-      <h2 id="rankTitle">Closest to the limit right now</h2>
-      <p id="rankSub" class="mute">Sampling 50 cities…</p>
-    </div>
+<section class="rank" id="ranking">
+  <div class="rank-head">
+    <h2 id="rankTitle">50 cities, closest to the limit first</h2>
+    <p id="rankSub">Sampling 50 cities…</p>
+  </div>
+  <div class="rank-body">
     <div class="rank-scale" id="rankScale" aria-hidden="true"></div>
     <div id="rank" class="bars"></div>
   </div>
 </section>
 
 <section class="city" id="cityTop" tabindex="-1">
-  <div class="wrap">
-    <div class="city-top">
-      <div>
-        <div class="place-row"><p class="place" id="place">Loading</p><button class="share" id="share" type="button">Copy link to this city</button></div>
-        <h2 id="headline">Fetching the live forecast…</h2>
-        <p class="lede" id="sub"></p>
-      </div>
-      <figure class="gauge">
-        <svg id="gauge" viewBox="0 0 240 150" role="img" aria-label="Wet-bulb now"></svg>
-        <figcaption id="gaugeCap"></figcaption>
-        <div class="now-extra" id="nowExtra"></div>
-      </figure>
+  <div class="city-top" data-stage>
+    <div class="city-copy">
+      <div class="place-row"><p class="place" id="place">Loading</p><button class="link share" id="share" type="button">Copy link to this city</button></div>
+      <h2 id="headline">Fetching the live forecast…</h2>
+      <p class="lede" id="sub"></p>
+    </div>
+  </div>
+  <div class="tools" id="tools">
+    <div class="now">
+      <p class="now-num"><b id="nowNum">&ndash;</b><span id="gaugeCap">Wet-bulb now</span></p>
+      <div class="gauge" id="gauge" role="img" aria-label="Wet-bulb now"></div>
     </div>
     <div class="figs" id="figs"></div>
-    <div class="week-card">
-      <div class="week-head">
-        <h3>The week, hour by hour</h3>
-        <p class="mute week-key"><em><i class="wk-sw wk-best"></i>Coolest 2 hours of each day</em> <em><i class="wk-sw wk-over"></i>Over your planning limit</em> <em><i class="wk-sw wk-now"></i>Now</em> <em><i class="wk-sw wk-past"></i>Already passed</em></p>
-      </div>
-      <div id="week" class="week" role="img" aria-label="Wet-bulb for every hour of the next 7 days"></div>
-      <p class="mute wk-hint">Each square is one hour, coloured by wet-bulb. Point at a square to read it on the chart below.</p>
+    <div class="figs small" id="nowExtra"></div>
+
+    <div class="week-head" id="weekHead">
+      <h3>The week, hour by hour</h3>
+      <p class="keys"><em><i class="wk-sw wk-best"></i>Coolest 2 hours of each day</em> <em><i class="wk-sw wk-over"></i>Over your planning limit</em> <em><i class="wk-sw wk-now"></i>Now</em> <em><i class="wk-sw wk-past"></i>Already passed</em></p>
     </div>
-    <div class="chart-card">
-      <div class="chart-head">
-        <h3>Wet-bulb against the survival limits</h3>
-        <div class="key"><em><span class="k-tw"></span>Wet-bulb</em> <em><span class="k-t"></span>Air temperature</em> <em><span class="k-lim"></span>Wet-bulb limits</em></div>
+    <div id="week" class="week" role="img" aria-label="Wet-bulb for every hour of the next 7 days"></div>
+
+    <div class="plan">
+      <h3>Who is going out, and to do what?</h3>
+      <div class="seg" id="who" role="group" aria-label="Who is going outside">
+        <button type="button" data-v="0" aria-pressed="true">Healthy adult</button>
+        <button type="button" data-v="2" aria-pressed="false">Older adult or child</button>
       </div>
-      <svg id="chart" tabindex="0" role="img" aria-label="Hourly wet-bulb temperature for the next 7 days. Use left and right arrow keys to read each hour."></svg>
-      <div class="ens" id="ens" data-state="loading">
-        <svg id="ensStrip" role="img" focusable="false"></svg>
-        <p class="ens-read" id="ensRead">Loading the forecast runs…</p>
+      <div class="seg" id="act" role="group" aria-label="Activity">
+        <button type="button" data-v="0" aria-pressed="true">Resting</button>
+        <button type="button" data-v="3" aria-pressed="false">Walking</button>
+        <button type="button" data-v="5" aria-pressed="false">Hard work</button>
       </div>
-      <div id="tip" class="tip" aria-live="polite">Move across the chart, or focus it and use the arrow keys, to read any hour.</div>
+      <p id="planOut" class="plan-out"></p>
       <div class="warm">
         <label for="warming">Climate what-if</label>
+        <output id="warmOut" for="warming">Today's climate</output>
         <input type="range" id="warming" min="0" max="4" step="0.5" value="0">
-        <output id="warmOut">Today's climate</output>
       </div>
-      <div class="plan">
-        <div class="seg" id="who" role="group" aria-label="Who is going outside">
-          <button type="button" data-v="0" aria-pressed="true">Healthy adult</button>
-          <button type="button" data-v="2" aria-pressed="false">Older adult or child</button>
-        </div>
-        <div class="seg" id="act" role="group" aria-label="Activity">
-          <button type="button" data-v="0" aria-pressed="true">Resting</button>
-          <button type="button" data-v="3" aria-pressed="false">Walking</button>
-          <button type="button" data-v="5" aria-pressed="false">Hard work</button>
-        </div>
-        <p id="planOut" class="plan-out"></p>
-      </div>
+    </div>
+
+    <div class="chart-head">
+      <h3>Wet-bulb against the survival limits</h3>
+      <p class="keys"><em><i class="k-tw"></i>Wet-bulb</em> <em><i class="k-t"></i>Air temperature</em> <em><i class="k-lim"></i>Wet-bulb limits</em></p>
+    </div>
+    <div id="tip" class="tip" aria-live="polite">Move across the chart or the week, or focus the chart and use the arrow keys, to read any hour.</div>
+    <svg id="chart" tabindex="0" role="img" aria-label="Hourly wet-bulb temperature for the next 7 days. Use left and right arrow keys to read each hour."></svg>
+    <div class="ens" id="ens" data-state="loading">
+      <p class="ens-read" id="ensRead">Loading the forecast runs…</p>
+      <svg id="ensStrip" role="img" focusable="false"></svg>
     </div>
   </div>
 </section>
 
 <section class="future" id="future">
-  <div class="wrap">
+  <div class="fut-head">
     <p class="place">Climate model projection, 1960s to 2040s</p>
     <h2 id="futTitle">Loading 90 years of climate model data…</h2>
+  </div>
+  <div class="cols" id="cols" role="img" aria-label="Average high-risk and severe wet-bulb days per year by decade"></div>
+  <div class="fut-foot">
+    <p class="keys"><em><i class="k-hi"></i>Days a year with peak wet-bulb ≥ 26 °C</em> <em><i class="k-sev"></i>of those, ≥ 28 °C (severe)</em></p>
     <p class="lede" id="futSub"></p>
-    <div class="cols" id="cols" role="img" aria-label="Average high-risk and severe wet-bulb days per year by decade"></div>
-    <div class="key fut-key"><em><span class="k-hi"></span>Days a year with peak wet-bulb ≥ 26 °C</em> <em><span class="k-sev"></span>of those, ≥ 28 °C (severe)</em></div>
-    <p class="mute note" id="futNote"></p>
+    <p class="note" id="futNote"></p>
   </div>
 </section>
 
-<section class="explore band-dark" id="explore">
-  <div class="wrap explore-grid">
-    <div>
-      <h2>Where heat becomes unsurvivable</h2>
-      <p class="mute">Every point is one temperature and humidity pair, coloured and raised by its wet-bulb. Dashed: 31&nbsp;°C, the limit measured in healthy young adults. Solid: 35&nbsp;°C, the theoretical limit for anyone. <span id="nowNote">The ringed dot is the selected city right now.</span></p>
+<section class="explore" id="explore">
+  <div class="ex-head">
+    <h2>Where heat becomes unsurvivable</h2>
+    <p>Every point is one temperature and humidity pair, coloured and raised by its wet-bulb. Dashed: 31&nbsp;°C, the limit measured in healthy young adults. Solid: 35&nbsp;°C, the theoretical limit for anyone. <span id="nowNote">The ringed dot is the selected city right now.</span></p>
+  </div>
+  <div class="ex-body">
+    <div class="ex-pic">
+      <div class="viz is3d" id="viz">
+        <canvas id="map" width="1100" height="800" aria-label="Wet-bulb temperature across air temperature and relative humidity"></canvas>
+        <canvas id="surf" aria-label="3D surface of wet-bulb temperature over air temperature and humidity. The selected point follows the sliders."></canvas>
+      </div>
       <div class="viz-bar">
         <div class="seg" id="view" role="group" aria-label="Chart view">
           <button type="button" data-v="3d" aria-pressed="true">3D surface</button>
           <button type="button" data-v="2d" aria-pressed="false">Flat map</button>
         </div>
-        <p class="mute" id="vizHint">Drag to turn it. Height is wet-bulb.</p>
-      </div>
-      <div class="viz is3d" id="viz">
-        <canvas id="map" width="760" height="560" aria-label="Wet-bulb temperature across air temperature and relative humidity"></canvas>
-        <canvas id="surf" aria-label="3D surface of wet-bulb temperature over air temperature and humidity. The selected point follows the sliders."></canvas>
+        <p id="vizHint">Drag to turn it. Height is wet-bulb.</p>
       </div>
     </div>
-    <div class="explore-side">
+    <div class="ex-side">
+      <div class="read" id="read"></div>
       <div class="ctl"><label for="t">Air temperature <output id="tOut"></output></label><input type="range" id="t" min="20" max="50" step="0.5" value="38"></div>
       <div class="ctl"><label for="rh">Relative humidity <output id="rhOut"></output></label><input type="range" id="rh" min="5" max="100" step="1" value="60"></div>
-      <div class="read" id="read"></div>
-      <div class="verdict" id="verdict"></div>
-      <p class="mute" id="compare"></p>
-      <div class="scale" id="scale"></div>
+      <p class="verdict" id="verdict"></p>
+      <p id="compare"></p>
     </div>
   </div>
+  <div class="scale" id="scale"></div>
 </section>
 
 <section class="method" id="method">
-  <div class="wrap method-grid">
+  <div class="method-grid">
     <div>
       <h2>How it works</h2>
       <p>Every hour of the forecast gets its own physics. HeatGuard takes live air temperature, relative humidity and surface pressure from Open-Meteo and solves the psychrometric equation for wet-bulb temperature <i>T<sub>w</sub></i>:</p>
@@ -231,14 +215,22 @@
   </div>
 </section>
 
+<section class="last" id="last" data-stage aria-label="Check another city">
+  <h2>Where are you going?</h2>
+  <button type="button" class="go" id="again">Check another city</button>
+</section>
 </main>
 
 <footer>
-  <div class="wrap">
-    <p><strong>HeatGuard</strong>, built for STEM For Tomorrow 2026.</p>
-    <p>Sources: Sherwood &amp; Huber (2010), <i>PNAS</i>. Vecellio et al. (2022), <i>J. Appl. Physiol.</i> Stull (2011), <i>J. Appl. Meteor. Climatol.</i> Bolton (1980), <i>Mon. Wea. Rev.</i> Weather, air quality, climate projections and geocoding: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0), climate model EC-Earth3P-HR (CMIP6 HighResMIP). Reverse geocoding: BigDataCloud. Basemap: Esri World Dark Gray Canvas. Land outline for the character field: Natural Earth via world-atlas. Map library: Leaflet. Smooth scrolling: Lenis.</p>
-  </div>
+  <p><strong>HeatGuard</strong>, built for STEM For Tomorrow 2026.</p>
+  <p>Sources: Sherwood &amp; Huber (2010), <i>PNAS</i>. Vecellio et al. (2022), <i>J. Appl. Physiol.</i> Stull (2011), <i>J. Appl. Meteor. Climatol.</i> Bolton (1980), <i>Mon. Wea. Rev.</i> Weather, air quality, climate projections and geocoding: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0), climate model EC-Earth3P-HR (CMIP6 HighResMIP). Reverse geocoding: BigDataCloud. Flat map: Esri World Dark Gray Canvas, © Esri, HERE, Garmin, © OpenStreetMap contributors. Land outline: Natural Earth via world-atlas. Land height and sea depth on the Earth: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles on AWS</a> (Mapzen; ETOPO1 courtesy of U.S. National Oceanic and Atmospheric Administration; SRTM and GMTED2010 courtesy of the U.S. Geological Survey), drawn taller than real. Map library: Leaflet. 3D: three.js. Smooth scrolling: Lenis. Type: Special Gothic and JetBrains Mono.</p>
 </footer>
+
+<dialog class="flat" id="flat" aria-label="Flat map of wet-bulb temperature in 50 cities">
+  <div id="world"></div>
+  <p class="flat-say">Tap a city, or anywhere on the map, for its forecast.</p>
+  <button type="button" class="go" id="flatClose">Close map</button>
+</dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://unpkg.com/lenis@1.3.32/dist/lenis.min.js"></script>
@@ -246,7 +238,7 @@
 <script src="cities.js"></script>
 <script src="ensemble.js"></script>
 <script src="app.js"></script>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.webgpu.js","three/webgpu":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.webgpu.js","three/tsl":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.tsl.js"}}</script>
-<script type="module" src="globe.js"></script>
+<script type="importmap">{"imports":{"three/webgpu":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.webgpu.js","three/tsl":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.tsl.js"}}</script>
+<script type="module" src="earth.js"></script>
 </body>
 </html>
