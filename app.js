@@ -426,7 +426,7 @@ function week(days, ahead, lim, bestEnd) {
       return `<i data-i="${i}" class="${cls}" style="background:${rampCss(h.tw)};color:${inkOn(ramp(h.tw))}">${Math.round(h.tw)}</i>`;
     }).join('');
     const sum = d
-      ? `<b>${f1(d.peak.tw)}° peak</b> at ${hhmm(d.peak.time)}, ${best >= 0 ? `coolest ${hhmm(d.best.start)} to ${bestEnd(d.best)}` : 'no heat risk'}, ${okH} daytime h under your limit`
+      ? `<b>${f1(d.peak.tw)}° peak</b> at ${hhmm(d.peak.time)}, ${best >= 0 ? `coolest ${hhmm(d.best.start)} to ${bestEnd(d.best)}` : d.peak.tw < 24 ? 'no heat risk' : 'no daytime hours left'}, ${okH} daytime h under your limit`
       : 'Passed';
     html += `<div class="wk-row"><p class="wk-line"><b class="wk-day">${esc(wdayLong(date))}</b><span class="wk-sum">${sum}</span></p><div class="wk-cells">${cells}</div></div>`;
   });

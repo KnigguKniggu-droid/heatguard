@@ -41,6 +41,10 @@ Open-Meteo (forecast, ensemble, geocoding, air quality, climate; CC BY 4.0), Big
 
 Claude Code (Anthropic) helped write and test the code, design and documentation.
 
+## Machine learning experiment (not used in the app)
+
+`ml/` holds a trained forecast correction. On later dates it lowered the average error from 0.903 to 0.863 °C for the 11 cities it learned from, but raised it from 0.718 to 0.753 °C for 4 cities it had never seen. HeatGuard serves any city, so the correction did not ship. The data, dates, method and limits are in `ml/README.md`.
+
 ## Limits
 
 Shade estimates ignore sun and wind. The climate projection uses one model run. HeatGuard raises awareness and is not medical or safety advice.
