@@ -126,7 +126,7 @@ function buildAtmosphere() {
     atmoColor = uniform(new THREE.Color('#ec6a2a'));
     const fres = pow(float(1).sub(dot(normalView, positionViewDirection).clamp(0, 1)), 3.2);
     const m = new THREE.MeshBasicNodeMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
-    m.colorNode = atmoColor; m.opacityNode = fres.mul(1.3);
+    m.colorNode = atmoColor; m.opacityNode = fres.mul(0.95);
     atmo = new THREE.Mesh(geo, m);
   } catch (e) {
     atmoColor = null;
