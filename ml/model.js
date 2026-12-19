@@ -1,7 +1,7 @@
 // HeatGuard forecast-error model. Pure functions, no DOM. Works in the browser (window.HeatModel) and Node (module.exports).
 // Predicts (reference wet-bulb minus forecast wet-bulb) in °C from the forecast hour. Trained by ml/train.py.
 (function (root) {
-  const Heat = typeof module !== 'undefined' && module.exports ? require('./heat.js') : root.Heat;
+  const Heat = typeof module !== 'undefined' && module.exports ? require('../heat.js') : root.Heat;
   let M = null;
   function load(model) { M = model; return M; }
 
