@@ -1092,7 +1092,7 @@ function worldFail(e) {
   // 2. One oversized live number per section, read from values the page already shows.
   const num = (t, re) => { const m = (t || '').match(re || /-?\d+(?:\.\d+)?/); return m ? m[0] : ''; };
   const specs = [
-    ['field', '#fieldSub', (t) => num(t, /Highest: (-?\d+(?:\.\d+)?)/) && num(t, /Highest: (-?\d+(?:\.\d+)?)/).replace('Highest: ', ''), 'hottest point on Earth, wet-bulb'],
+    ['field', '#fieldSub', (t) => num(t, /Highest: (-?\d+(?:\.\d+)?)/) && num(t, /Highest: (-?\d+(?:\.\d+)?)/).replace('Highest: ', ''), 'highest of 240 live wet-bulb readings'],
     ['ranking', '#rankSub', (t) => num(t), 'wet-bulb at the top of the ranking'],
   ];
   specs.forEach(([id, sel, fn, cap]) => {
