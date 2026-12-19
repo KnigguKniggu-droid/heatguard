@@ -397,3 +397,40 @@ footer strong { color: var(--ink); font: 760 18px var(--display); }
   #find .go { padding: 0 18px; }
   .fig b { font-size: 32px; }
 }
+
+/* ---------- UI layer (bolder sections, live numbers, phone bar, week ripple) ---------- */
+/* Every section is lit by the live --heat colour, no hover needed. */
+section:not(.method):not(.hero) { overflow: clip; isolation: isolate; }
+section:not(.method):not(.hero)::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse 70% 55% at 88% 0%, color-mix(in srgb, var(--heat) 34%, transparent), transparent 70%),
+              radial-gradient(ellipse 50% 40% at 0% 100%, color-mix(in srgb, var(--heat) 16%, transparent), transparent 70%); }
+section:not(.method):not(.hero) { border-top: 2px solid color-mix(in srgb, var(--heat) 55%, transparent); }
+section:not(.method):not(.hero) h2 { font-size: clamp(52px, 9.2vw, 148px); line-height: .84; letter-spacing: -0.035em; font-weight: 800; max-width: 11ch; }
+section h2#headline, .future h2 { max-width: 14ch; }
+.field-head h2, .rank-head h2 { max-width: 11ch; }
+.explore h2 { max-width: 10ch; }
+.bignum { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; margin: 0 0 clamp(8px, 2vw, 24px); }
+.bignum[hidden] { display: none; }
+.bignum b { font: 800 clamp(96px, 20vw, 300px)/.8 var(--mono); letter-spacing: -0.08em; color: #fff; font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 80px color-mix(in srgb, var(--heat) 70%, transparent), 0 0 18px color-mix(in srgb, var(--heat) 45%, transparent); }
+.bignum span { font: 700 clamp(14px, 1.6vw, 20px)/1.2 var(--display); color: var(--heat); max-width: 18ch; text-transform: uppercase; letter-spacing: .04em; }
+.bignum.tick b { animation: bigtick .9s cubic-bezier(.16,1,.3,1); }
+@keyframes bigtick { from { opacity: .35; transform: translateY(.06em) scale(.98); filter: brightness(2.2); } }
+.rank-head, .field-head { margin-bottom: clamp(28px, 5vw, 56px); }
+.needle { stroke: #fff; stroke-width: 4; stroke-linecap: round; fill: #fff; filter: drop-shadow(0 0 6px var(--heat)); }
+circle.needle { stroke: none; }
+/* Week ripple: cells grow outward from the current hour. */
+.week-card.in .week:not(.settled) .wk-cells i { animation: ripple .8s cubic-bezier(.34,1.56,.64,1) both; animation-delay: calc(var(--rd, 0) * 28ms) !important; }
+@keyframes ripple { from { opacity: 0; transform: scale(.2); filter: brightness(2.4); } 55% { filter: brightness(1.5); } }
+/* Phone section bar */
+.tabbar { display: none; }
+@media (max-width: 1080px) {
+  .tabbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; gap: 2px; overflow-x: auto; scrollbar-width: none;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: rgba(13,7,9,.92); backdrop-filter: blur(14px); border-top: 2px solid var(--heat); }
+  .tabbar::-webkit-scrollbar { display: none; }
+  .tabbar a { flex: 1 0 auto; display: grid; place-items: center; min-height: 46px; padding: 0 14px; border-radius: 6px; text-decoration: none; font: 700 14px var(--display); color: var(--mute); white-space: nowrap; }
+  .tabbar a[aria-current] { background: var(--heat); color: var(--heat-ink); }
+  body { padding-bottom: 66px; }
+}
+@media (max-width: 640px) { section:not(.method):not(.hero) h2 { font-size: clamp(44px, 14vw, 72px); } }
+section h2#headline { font-size: clamp(40px, 6.2vw, 100px); max-width: 16ch; letter-spacing: -0.03em; }
