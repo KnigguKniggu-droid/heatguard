@@ -90,28 +90,28 @@ const POSE = {
   cover() {
     const c = home();
     return tall
-      ? { x: W * 0.5, y: H * (phone ? 0.99 : 0.955), r: W * (phone ? 0.66 : 0.63), q: looking(c.lat - 30, c.lon - 8), sky: rgbOf(heat.cover), rods: 1, flag: c }
-      : { x: W * 0.83, y: H * 0.58, r: H * 0.56, q: looking(c.lat - 8, c.lon + 12), sky: rgbOf(heat.cover), rods: 1, flag: c };
+      ? { x: W * 0.5, y: H * (phone ? 0.99 : 0.955), r: W * (phone ? 0.66 : 0.63), q: looking(c.lat - 30, c.lon - 8), tw: heat.cover, rods: 1, flag: c }
+      : { x: W * 0.83, y: H * 0.58, r: H * 0.56, q: looking(c.lat - 8, c.lon + 12), tw: heat.cover, rods: 1, flag: c };
   },
   horizon(c) {
     const r = tall ? Math.max(W * 1.15, H * 0.62) : H * 1.06, apex = tall ? H * (phone ? 0.74 : 0.75) : H * 0.8;
-    return { x: tall ? W * 0.5 : W * 0.73, y: apex + r, r, q: onHorizon(c, distOf(r)), sky: rgbOf(c.tw == null ? heat.cover : c.tw), rods: 1, arcs: 1 };
+    return { x: tall ? W * 0.5 : W * 0.73, y: apex + r, r, q: onHorizon(c, distOf(r)), tw: c.tw == null ? heat.cover : c.tw, rods: 1, arcs: 1 };
   },
   field() {
     const b = box('ascii');
-    return { x: b.left + b.width / 2, y: b.top + b.height / 2, r: Math.max(120, b.width * 0.22), q: [0, 0, 0, 1], sky: rgbOf(heat.field), rods: 0, open: 1, mapW: b.width, mapH: Math.max(60, b.height) };
+    return { x: b.left + b.width / 2, y: b.top + b.height / 2, r: Math.max(120, b.width * 0.22), q: [0, 0, 0, 1], tw: heat.field, rods: 0, open: 1, mapW: b.width, mapH: Math.max(60, b.height) };
   },
   rank() {
     const c = rankCity || home();
     return tall
-      ? { x: W * (phone ? 1.04 : 1), y: H * 0.64, r: W * (phone ? 0.62 : 0.56), q: looking(c.lat - 6, c.lon + 22), sky: rgbOf(heat.rank), rods: 1, flag: c }
-      : { x: W * 0.87, y: H * 0.6, r: H * 0.52, q: looking(c.lat - 6, c.lon + 14), sky: rgbOf(heat.rank), rods: 1, flag: c };
+      ? { x: W * (phone ? 1.04 : 1), y: H * 0.64, r: W * (phone ? 0.62 : 0.56), q: looking(c.lat - 6, c.lon + 22), tw: heat.rank, rods: 1, flag: c }
+      : { x: W * 0.87, y: H * 0.6, r: H * 0.52, q: looking(c.lat - 6, c.lon + 14), tw: heat.rank, rods: 1, flag: c };
   },
   city() {
     const c = home();
     return tall
-      ? { x: W * 0.5, y: H * 1.1, r: W * (phone ? 1.02 : 0.92), q: looking(c.lat - 27, c.lon + 4), sky: rgbOf(heat.city), rods: 1, flag: c }
-      : { x: W * 0.95, y: H * 0.82, r: H * 0.74, q: looking(c.lat - 14, c.lon + 18), sky: rgbOf(heat.city), rods: 1, flag: c };
+      ? { x: W * 0.5, y: H * 1.1, r: W * (phone ? 1.02 : 0.92), q: looking(c.lat - 27, c.lon + 4), tw: heat.city, rods: 1, flag: c }
+      : { x: W * 0.95, y: H * 0.82, r: H * 0.74, q: looking(c.lat - 14, c.lon + 18), tw: heat.city, rods: 1, flag: c };
   },
   tools() {
     const c = home();
@@ -119,11 +119,11 @@ const POSE = {
   },
   future() {
     const c = home(), r = Math.max(W * 0.95, H * 0.8);
-    return { x: W * 0.5, y: H * 0.46 + r, r, q: looking(c.lat - 30, c.lon - 20), sky: rgbOf(heat.future), veil: 1 };
+    return { x: W * 0.5, y: H * 0.46 + r, r, q: looking(c.lat - 30, c.lon - 20), tw: heat.future, veil: 1 };
   },
   explore() {
     const c = home();
-    return { x: W * 0.12, y: H * 0.3, r: Math.max(W, H) * 0.5, q: looking(c.lat + 10, c.lon + 60), sky: rgbOf(heat.explore), veil: 1 };
+    return { x: W * 0.12, y: H * 0.3, r: Math.max(W, H) * 0.5, q: looking(c.lat + 10, c.lon + 60), tw: heat.explore, veil: 1 };
   },
   method() {
     const c = home();
@@ -140,7 +140,7 @@ function measure() {
   W = root.clientWidth || innerWidth; H = innerHeight; tall = W < H * 0.95; phone = W < 640; F = H / 2 / Math.tan((FOV / 2) * D2R);
   const y0 = scrollY, at = (id) => { const b = box(id); return [b.top + y0, b.bottom + y0]; };
   const g = at('globe'), span = g[1] - g[0] - H, K = [];
-  const add = (a, b, pose, mark) => K.push({ a, b: Math.max(a, b), pose, mark });
+  const add = (a, b, pose, mark) => K.push({ a, b: Math.max(a, b), pose, mark, calm: pose === POSE.rank || pose === POSE.city });
   add(0, H * 0.14, POSE.cover);
   for (let i = 0; i < 3; i++) add(g[0] + span * (i / 3) + (i ? span * 0.1 : -H * 0.06), g[0] + span * ((i + 1) / 3) - (i < 2 ? span * 0.1 : 0), () => POSE.horizon(top3[i] || home()), 'g' + i);
   let s = at('field'); add(s[0] - H * 0.1, s[1] - H * 0.72, POSE.field);
@@ -163,21 +163,26 @@ function where(y) {
   return { i, j: i + 1, t: calmQ.matches ? (t > 0.5 ? 1 : 0) : t };
 }
 const lin = (v) => Math.pow(v / 255, 2.2), gam = (v) => Math.pow(v, 1 / 2.2) * 255;
+const posed = (i) => { const p = { ...ZERO, ...keys[i].pose(), key: i }; if (!p.sky) p.sky = rgbOf(p.tw); return p; };
 function current(y) {
-  const w = where(y), a = { ...ZERO, ...keys[w.i].pose(), key: w.i };
+  const w = where(y), a = posed(w.i);
   if (w.i === w.j || w.t === 0) return a;
-  const b = { ...ZERO, ...keys[w.j].pose(), key: w.j };
+  const b = posed(w.j);
   if (w.t === 1) return b;
   const t = smooth(0, 1, w.t), o = { key: w.t < 0.5 ? w.i : w.j };
   for (const k of ['x', 'y', 'veil', 'open', 'spin']) o[k] = mix(a[k], b[k], t);
   o.r = Math.exp(mix(Math.log(a.r), Math.log(b.r), t));
   o.q = slerp(a.q, b.q, t);
-  o.sky = a.sky.map((v, i) => gam(mix(lin(v), lin(b.sky[i]), smooth(0.15, 0.85, w.t))));
+  // Between two readings the sky runs through the heat scale, so it stays a clean colour all the way.
+  o.sky = a.tw != null && b.tw != null ? rgbOf(mix(a.tw, b.tw, smooth(0.1, 0.9, w.t))) : a.sky.map((v, i) => gam(mix(lin(v), lin(b.sky[i]), smooth(0.15, 0.85, w.t))));
   // The map opens late and closes early, so the Earth is round again before it travels.
   if (a.open !== b.open) { const m = a.open ? a : b; o.open = b.open ? smooth(0.45, 1, w.t) : 1 - smooth(0, 0.5, w.t); o.mapW = m.mapW; o.mapH = m.mapH; }
-  if (a.veil !== b.veil) o.veil = b.veil ? smooth(0, 0.6, w.t) : 1 - smooth(0.4, 1, w.t);
+  if (a.veil !== b.veil) o.veil = b.veil ? smooth(0, 0.6, w.t) : 1 - smooth(0.68, 1, w.t);
+  // New words climb over the Earth on the way into the ranking and the forecast, so it goes quiet until they are in place.
+  if (keys[w.j].calm) o.veil = Math.min(smooth(0.02, 0.2, w.t), 1 - smooth(0.82, 1, w.t));
   const both = (k, out, inn) => (a[k] && b[k] ? 1 : a[k] ? 1 - smooth(0, out, w.t) : b[k] ? smooth(inn, 1, w.t) : 0);
   o.arcs = both('arcs', 0.3, 0.75); o.rods = both('rods', 0.4, 0.6);
+  o.rods *= 1 - o.veil;
   const f = w.t < 0.3 ? a : w.t > 0.7 ? b : null; o.flag = f && f.flag;
   return o;
 }
@@ -390,6 +395,10 @@ function frame(t) {
     q = qmul(hand.q, qmul(q, qaxis(0, 1, 0, sway)));
   }
   P.q = q; live = P;
+  if (gl) { const s = P.open > 0.98 ? '' : smooth(0.75, 1, P.open).toFixed(2), a = $('ascii').style; if (a.opacity !== s) a.opacity = s; } // the characters arrive when the map lies flat
+  // The big number stands still in the window and only shows while its horizon does.
+  const w = where(scrollY), gA = keys[w.i].mark, gB = keys[w.j].mark;
+  root.classList.toggle('g-off', !(gA && (gB || w.t < 0.1)));
   paintSky(P.sky);
   const s = [P.x, P.y, P.r, ...q, P.veil, P.open, P.rods, P.arcs, P.mapH || 0].map((v) => v.toFixed(4)).join() + skyWas + rodList.length + (P.flag ? P.flag.name + P.flag.tw : '');
   if (s !== sig) {
@@ -508,6 +517,7 @@ function take(d) {
 addEventListener('hg:stage', (e) => take(e.detail));
 
 (async () => {
+  root.classList.add('staged');
   size();
   if (window.HG) take(window.HG.state);
   requestAnimationFrame(frame); // the sky works before, and without, three.js

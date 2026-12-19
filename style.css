@@ -77,6 +77,8 @@ main, footer { position: relative; z-index: 1; }
 .globe { height: 360vh; }
 .g-stick { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
 .g-copy { position: absolute; left: var(--pad); right: var(--pad); top: calc(var(--bar) + 2vh); }
+.staged .g-copy { position: fixed; transition: opacity .3s, transform .45s cubic-bezier(.2,.8,.2,1), visibility 0s; pointer-events: none; }
+.g-off .g-copy { opacity: 0; visibility: hidden; transform: translateY(40px); transition: opacity .18s, transform .2s, visibility 0s .2s; }
 .g-copy h2 { font-family: var(--text); font-weight: 600; font-size: clamp(19px, 2.4vw, 30px); line-height: 1.15; letter-spacing: 0; }
 .g-num { font-size: min(51vw, 31vh); line-height: .8; margin: .06em 0 0 -.03em; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .g-city { font-size: min(13.5vw, 10vh); margin-top: .16em; }
@@ -110,6 +112,7 @@ main, footer { position: relative; z-index: 1; }
 .rank-body { position: relative; margin-top: 5vh; padding-top: 34px; --p31: 77%; --p35: 95%; }
 .rank-scale { position: sticky; top: var(--bar); z-index: 4; height: 0; margin-top: -34px; }
 .rank-scale span { position: absolute; top: 0; background: var(--sky); padding: 0 .3em; transform: translateX(-50%); font-weight: 700; }
+.rank-scale span + span { transform: translateX(-76%); }
 .rank-body::before, .rank-body::after { content: ""; position: absolute; top: 32px; bottom: 0; width: 0; border-left: 4px dashed var(--ink); left: calc(var(--p31) - 2px); pointer-events: none; z-index: 2; }
 .rank-body::after { border-left-style: solid; left: calc(var(--p35) - 2px); }
 .bar { position: relative; display: block; width: 100%; height: 42px; color: #0e0218; margin-bottom: 3px; }
@@ -155,7 +158,7 @@ main, footer { position: relative; z-index: 1; }
 .wk-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .8em; padding: 12px var(--pad) 8px; }
 .wk-day { font-family: var(--big); font-weight: 400; font-size: clamp(27px, 3.4vw, 46px); line-height: 1; }
 .wk-cells i { position: relative; height: clamp(46px, 7vh, 112px); display: grid; place-items: center; font: 400 clamp(13px, 2.3vw, 38px)/1 var(--big); }
-.wk-cells i.past { background-image: linear-gradient(rgba(12,20,130,.66), rgba(12,20,130,.66)); color: #fff !important; }
+.wk-cells i.past { box-shadow: inset 0 0 0 120px rgba(12,20,130,.66); color: #fff !important; }
 .wk-cells i.best::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: #fff; box-shadow: 0 -3px 0 #0e0218; }
 .wk-cells i.over { box-shadow: inset 0 11px 0 #0e0218; }
 .wk-cells i.now { box-shadow: inset 0 0 0 5px #fff, inset 0 0 0 8px #0e0218; } .wk-cells i.over.now { box-shadow: inset 0 0 0 5px #fff, inset 0 16px 0 #0e0218; }
@@ -248,7 +251,7 @@ footer { background: #0e0218; color: #fff; padding: 48px var(--pad) 48px; font-s
 }
 @media (max-width: 639px) {
   .cover { padding-top: calc(var(--bar) + 6px); } .cover h1 { font-size: min(23vw, 13vh); } .tag { font-size: 16px; line-height: 1.28; margin-top: .7em; } #find { margin-top: .5em; } .ways { margin-top: .2em; font-size: 15px; gap: 0 1em; } .ways .hint { display: none; } #status { font-size: 14px; }
-  .g-sub { font-size: 16px; } .g-list button { flex-direction: column; padding: 10px 6px 10px 12px; font-size: 14px; min-height: 84px; }
+  .g-num { font-size: min(46vw, 26vh); } .g-city { font-size: min(12vw, 7vh); } .g-sub { font-size: 15.5px; margin-top: .5em; line-height: 1.3; } .g-list button { flex-direction: column; padding: 10px 6px 10px 12px; font-size: 14px; min-height: 84px; }
   .last { padding-bottom: 84px; } .bar { height: 38px; --end: 14px; } .bar .who { font-size: 15.5px; gap: .3em; } .bar.big .who { font-size: 25px; } .bar.mid { height: 50px; } .bar.mid .who { font-size: 20px; } .rank { min-height: 1900px; }
   .wk-cells i { height: 44px; font-size: 0; } .wk-cells i.best::after { height: 7px; } .wk-cells i.over { box-shadow: inset 0 8px 0 #0e0218; } .wk-cells i.now { box-shadow: inset 0 0 0 3px #fff; } .wk-sum { font-size: 15px; }
   .g-seg { padding-left: 4px; } .g-seg b { font-size: 11px; writing-mode: vertical-rl; transform: rotate(180deg); } .gauge { height: 130px; } .gauge em { font-size: 13px; }
