@@ -13,10 +13,12 @@ const f1 = (n) => (Math.round(n * 10) / 10).toFixed(1);
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * t * (t * (t * 6 - 15) + 10); };
 
 // ---------- what the page knows ----------
-let cities = [], ramp = null, land = null, grid = null, active = null, top3 = [], paused = false, rankCity = null;
+let cities = [], ramp = null, skyRamp = null, land = null, grid = null, active = null, top3 = [], paused = false, rankCity = null;
 const heat = { cover: 26, field: 9, rank: 22, city: 26, future: 28, explore: 31 };
-const SEA = [29, 59, 255], NIGHT = [18, 15, 74];
-const rgbOf = (tw) => (ramp ? ramp(tw) : [255, 128, 16]);
+const PAPER = [237, 245, 248], NIGHT = [13, 40, 64];
+const rgbOf = (tw) => (ramp ? ramp(tw) : PAPER);
+// The sky has its own, quieter scale: clear blue when cool and dry, milky haze when warm and humid, a flush when severe.
+const skyOf = (tw) => (skyRamp ? skyRamp(tw) : PAPER);
 
 // ---------- small vector and quaternion maths (the fallback needs it without three.js) ----------
 const unit = (lat, lon) => [Math.cos(lat * D2R) * Math.sin(lon * D2R), Math.sin(lat * D2R), Math.cos(lat * D2R) * Math.cos(lon * D2R)];
@@ -87,11 +89,10 @@ const home = () => active || top3[0] || { lat: 10, lon: 60 };
 const box = (id) => $(id).getBoundingClientRect();
 
 const POSE = {
+  // On the cover the Earth is the o in "too": it sits in the headline's gap, and the scroll flies it out to the horizon.
   cover() {
-    const c = home();
-    return tall
-      ? { x: W * 0.5, y: H * (phone ? (H < 700 ? 1.12 : 0.99) : 0.955), r: W * (phone ? 0.66 : 0.63), q: looking(c.lat - 30, c.lon - 8), tw: heat.cover, rods: 1, flag: c }
-      : { x: W * 0.83, y: H * 0.58, r: H * 0.56, q: looking(c.lat - 8, c.lon + 12), tw: heat.cover, rods: 1, flag: c };
+    const c = home(), b = box('globeO');
+    return { x: b.left + b.width / 2, y: b.top + b.height / 2, r: Math.max(8, b.width / 2), q: looking(c.lat - 10, c.lon), tw: heat.cover, rods: 0 };
   },
   horizon(c) {
     const r = tall ? Math.max(W * 1.15, H * 0.62) : H * 1.06, apex = tall ? H * (phone ? 0.74 : 0.75) : H * 0.71;
@@ -115,7 +116,7 @@ const POSE = {
   },
   tools() {
     const c = home();
-    return { x: W * 0.5, y: H * 0.55, r: Math.max(W, H) * 0.62, q: looking(c.lat, c.lon), sky: SEA, veil: 1 };
+    return { x: W * 0.5, y: H * 0.55, r: Math.max(W, H) * 0.62, q: looking(c.lat, c.lon), sky: PAPER, veil: 1 };
   },
   future() {
     const c = home(), r = Math.max(W * 0.95, H * 0.8);
@@ -163,7 +164,7 @@ function where(y) {
   return { i, j: i + 1, t: calmQ.matches ? (t > 0.5 ? 1 : 0) : t };
 }
 const lin = (v) => Math.pow(v / 255, 2.2), gam = (v) => Math.pow(v, 1 / 2.2) * 255;
-const posed = (i) => { const p = { ...ZERO, ...keys[i].pose(), key: i }; if (!p.sky) p.sky = rgbOf(p.tw); return p; };
+const posed = (i) => { const p = { ...ZERO, ...keys[i].pose(), key: i }; if (!p.sky) p.sky = skyOf(p.tw); return p; };
 function current(y) {
   const w = where(y), a = posed(w.i);
   if (w.i === w.j || w.t === 0) return a;
@@ -174,7 +175,8 @@ function current(y) {
   o.r = Math.exp(mix(Math.log(a.r), Math.log(b.r), t));
   o.q = slerp(a.q, b.q, t);
   // Between two readings the sky runs through the heat scale, so it stays a clean colour all the way.
-  o.sky = a.tw != null && b.tw != null ? rgbOf(mix(a.tw, b.tw, smooth(0.1, 0.9, w.t))) : a.sky.map((v, i) => gam(mix(lin(v), lin(b.sky[i]), smooth(0.15, 0.85, w.t))));
+  o.tw = a.tw != null && b.tw != null ? mix(a.tw, b.tw, smooth(0.1, 0.9, w.t)) : w.t < 0.5 ? a.tw : b.tw;
+  o.sky = a.tw != null && b.tw != null ? skyOf(mix(a.tw, b.tw, smooth(0.1, 0.9, w.t))) : a.sky.map((v, i) => gam(mix(lin(v), lin(b.sky[i]), smooth(0.15, 0.85, w.t))));
   // The map opens late and closes early, so the Earth is round again before it travels.
   if (a.open !== b.open) { const m = a.open ? a : b; o.open = b.open ? smooth(0.45, 1, w.t) : 1 - smooth(0, 0.5, w.t); o.mapW = m.mapW; o.mapH = m.mapH; }
   if (a.veil !== b.veil) o.veil = b.veil ? smooth(0, 0.6, w.t) : 1 - smooth(0.68, 1, w.t);
@@ -188,7 +190,7 @@ function current(y) {
 }
 
 // ---------- sky and ink ----------
-const INK = [14, 2, 24];
+const INK = [13, 36, 54], PALE = '#f8f7f1';
 const lum = (c) => c.map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
 let skyWas = '', darkInk = true;
 function paintSky(sky) {
@@ -196,12 +198,33 @@ function paintSky(sky) {
   if (str === skyWas) return;
   skyWas = str;
   const L = lum(s);
-  darkInk = (L + 0.05) / (lum(INK) + 0.05) >= 1.05 / (L + 0.05);
+  darkInk = (L + 0.05) / (lum(INK) + 0.05) >= (lum([248, 247, 241]) + 0.05) / (L + 0.05);
   root.style.setProperty('--sky', `rgb(${str})`);
-  root.style.setProperty('--ink', darkInk ? `rgb(${INK.join(',')})` : '#ffffff');
-  root.style.setProperty('--glow', darkInk ? 'rgba(255,255,255,.34)' : 'rgba(255,255,255,0)');
-  root.style.setProperty('--dim', darkInk ? 'rgba(0,0,0,0)' : 'rgba(0,0,20,.3)');
+  root.style.setProperty('--ink', darkInk ? `rgb(${INK.join(',')})` : PALE);
+  // Secondary words: as far toward the sky as they can go while staying at 4.5:1 or better.
+  const inkL = darkInk ? lum(INK) : lum([248, 247, 241]), r = (Math.max(L, inkL) + 0.05) / (Math.min(L, inkL) + 0.05);
+  root.style.setProperty('--soft', `color-mix(in oklab, var(--ink) ${r >= 11 ? 72 : r >= 8 ? 80 : r >= 6.2 ? 90 : 100}%, var(--sky))`);
   root.dataset.ink = darkInk ? 'dark' : 'light';
+}
+
+// ---------- the sky's reading, on a thermometer in the margin ----------
+const thermEl = $('therm'), T_LO = 10, T_HI = 36, tPos = (v) => ((clamp(v, T_LO, T_HI) - T_LO) / (T_HI - T_LO)) * 100;
+if (thermEl) {
+  const tube = thermEl.querySelector('.tube');
+  [15, 20, 25, 30].forEach((v) => tube.insertAdjacentHTML('beforeend', `<i style="bottom:${tPos(v)}%"></i>`));
+  tube.append($('thermOut'));
+  [31, 35].forEach((v) => tube.insertAdjacentHTML('beforeend', `<i class="lim" style="bottom:${tPos(v)}%"></i><span style="bottom:${tPos(v)}%">${v}°</span>`));
+}
+let thermWas = '';
+function therm(tw) {
+  if (!thermEl) return;
+  const k = tw == null ? 'off' : tw.toFixed(1);
+  if (k === thermWas) return; thermWas = k;
+  thermEl.classList.toggle('off', tw == null);
+  if (tw == null) return;
+  thermEl.style.setProperty('--t', tPos(tw).toFixed(2) + '%');
+  $('thermOut').textContent = `${f1(tw)}°`;
+  thermEl.querySelectorAll('span').forEach((s) => { s.style.opacity = Math.abs(+s.textContent.slice(0, 2) - tw) < 2.6 ? 0 : ''; });
 }
 
 // ---------- three.js scene ----------
@@ -217,9 +240,9 @@ async function init() {
   renderer.setClearColor(0x000000, 0);
   renderer.toneMapping = THREE.NoToneMapping;
   scene = new THREE.Scene();
-  camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 120);
+  camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 1000);
   globe = new THREE.Group(); scene.add(globe);
-  U = { sun: uniform(new THREE.Vector3(0, 0, 1)), eye: uniform(new THREE.Vector3(0, 0, 5)), veil: uniform(0), open: uniform(0), half: uniform(new THREE.Vector2(1, 0.5)), sky: uniform(new THREE.Color()), lift: uniform(new THREE.Color()), press: uniform(0.1), ink: uniform(new THREE.Color()), arcs: uniform(0), width: uniform(0.004), sil: uniform(1), reach: uniform(new THREE.Vector2(0.4, 0.01)) };
+  U = { sun: uniform(new THREE.Vector3(0, 0, 1)), eye: uniform(new THREE.Vector3(0, 0, 5)), veil: uniform(0), open: uniform(0), half: uniform(new THREE.Vector2(1, 0.5)), sky: uniform(new THREE.Color()), lift: uniform(new THREE.Color()), press: uniform(0.1), ink: uniform(new THREE.Color()), arcs: uniform(0), width: uniform(0.004), sil: uniform(1), air: uniform(1), reach: uniform(new THREE.Vector2(0.4, 0.01)) };
 
   const tex = await new THREE.TextureLoader().loadAsync('assets/earth.webp');
   tex.colorSpace = THREE.NoColorSpace; tex.wrapS = THREE.RepeatWrapping; tex.anisotropy = 8; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
@@ -254,14 +277,14 @@ async function init() {
     const view = normalize(mx(normalize(U.eye.sub(n)), vec3(0, 0, 1), U.open)), hv = normalize(U.sun.add(view));
     // Land: the live colour as painted relief. Shade goes to a deep saturated violet, never to grey.
     const hot = texture(heatTex, p).rgb;
-    const landC = mx(hot.mul(vec3(0.2, 0.09, 0.34)), hot.mul(1.12).add(0.02), lit.mul(0.8).add(bulk.mul(0.2)));
+    const landC = mx(hot.mul(vec3(0.17, 0.2, 0.3)), hot.mul(1.06).add(0.01), lit.mul(0.8).add(bulk.mul(0.2)));
     // Sea: deeper water is darker, shelves are bright, and the sun leaves a glint.
     const shelf = float(1).sub(smoothstep(0.1, 0.62, s.b));
-    const seaC = mx(vec3(0.004, 0.012, 0.2), vec3(0.012, 0.075, 1), bulk).add(vec3(0, 0.22, 0.28).mul(shelf.mul(bulk))).mul(lit.mul(0.35).add(0.75));
+    const seaC = mx(vec3(0.005, 0.026, 0.06), vec3(0.045, 0.155, 0.29), bulk).add(vec3(0.03, 0.1, 0.11).mul(shelf.mul(bulk))).mul(lit.mul(0.35).add(0.75));
     const g = dot(base, hv).clamp(0, 1), glint = pow(g, 90).mul(0.75).add(pow(g, 14).mul(0.16)).mul(shut);
-    const c = mx(seaC.add(vec3(0.75, 0.9, 1).mul(glint)), landC, landK);
+    const c = mx(seaC.add(vec3(0.7, 0.82, 0.9).mul(glint.mul(0.8))), landC, landK);
     const rim = pow(float(1).sub(dot(base, view).clamp(0, 1)), 3.5).mul(shut);
-    const full = mx(c, vec3(0.62, 0.82, 1), rim.mul(bulk.mul(0.75).add(0.1)));
+    const full = mx(c, vec3(0.78, 0.87, 0.93), rim.mul(bulk.mul(0.75).add(0.1)));
     // Behind text the same Earth is pressed into the sky colour as a quiet relief.
     const tone = lit.mul(0.55).add(landK.mul(0.5)).add(bulk.mul(0.25)).clamp(0, 1.3).mul(U.press);
     return mx(full, mx(U.sky, U.lift, tone), U.veil);
@@ -271,8 +294,8 @@ async function init() {
   // Air: a soft pale ring just outside the limb, on one quad that always faces the camera.
   const hm = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
   const rho = length(uv().sub(0.5).mul(3.2)).div(U.sil);
-  hm.colorNode = vec3(0.85, 0.94, 1);
-  hm.opacityNode = rho.sub(1).mul(-26).exp().mul(0.75).add(rho.sub(1).mul(-6).exp().mul(0.22)).clamp(0, 0.85).mul(float(1).sub(U.veil)).mul(float(1).sub(U.open)).mul(float(1).sub(smoothstep(1.2, 1.55, rho.mul(U.sil))));
+  hm.colorNode = vec3(0.92, 0.96, 0.98);
+  hm.opacityNode = rho.sub(1).mul(-30).exp().mul(0.42).add(rho.sub(1).mul(-12).exp().mul(0.05)).mul(U.air).clamp(0, 0.85).mul(float(1).sub(U.veil)).mul(float(1).sub(U.open)).mul(float(1).sub(smoothstep(1.2, 1.55, rho.mul(U.sil))));
   halo = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2), hm); halo.renderOrder = -2; scene.add(halo);
 
   // The 31 and 35 degree heights, drawn as two lines over the horizon.
@@ -298,10 +321,10 @@ async function init() {
   rodMesh = new THREE.InstancedMesh(rod, new THREE.MeshLambertMaterial({ color: 0xffffff }), 51);
   headMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 28, 20), new THREE.MeshLambertMaterial({ color: 0xffffff }), 51);
   const quad = new THREE.PlaneGeometry(1, 1); quad.translate(0, 0.5, 0);
-  shadeMesh = new THREE.InstancedMesh(quad, new THREE.MeshBasicMaterial({ color: 0x0b0433, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide }), 51);
+  shadeMesh = new THREE.InstancedMesh(quad, new THREE.MeshBasicMaterial({ color: 0x0d2436, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide }), 51);
   for (let i = 0; i < 51; i++) headMesh.setColorAt(i, new THREE.Color(0xffffff));
   [rodMesh, headMesh, shadeMesh].forEach((x) => { x.frustumCulled = false; globe.add(x); });
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xd6ccff, 1.9));
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xcfe0ea, 1.9));
   const sun = new THREE.DirectionalLight(0xffffff, 2.6); sun.position.set(...SUN.map((v) => v * 10)); scene.add(sun);
   return true;
 }
@@ -344,16 +367,16 @@ let ctx2 = null, dpr = 1;
 function draw2d(P) {
   if (!ctx2) return;
   const g = ctx2; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-  if (P.open > 0.5) return; // the character map paints its own ground
+  if (P.open > 0.5) return; // the dot map paints its own ground
   const quiet = P.veil > 0.5 ? (darkInk ? 'rgba(255,255,255,.1)' : 'rgba(0,0,20,.14)') : '';
-  g.fillStyle = quiet || '#1d3bff'; g.beginPath(); g.arc(P.x, P.y, P.r, 0, 7); g.fill();
+  g.fillStyle = quiet || '#1a4c6c'; g.beginPath(); g.arc(P.x, P.y, P.r, 0, 7); g.fill();
   if (!land) return;
   const s = ((P.r * 2 * Math.PI) / land.cols) * 0.75;
   for (let r = 0; r < land.rows; r++) for (let c = 0; c < land.cols; c++) {
     if (!land.mask[r * land.cols + c]) continue;
     const lat = land.north - ((r + 0.5) / land.rows) * (land.north - land.south), lon = -180 + ((c + 0.5) / land.cols) * 360, v = qrot(P.q, unit(lat, lon));
     if (v[2] < 0.04) continue;
-    g.fillStyle = quiet || (grid ? `rgb(${rgbOf(grid(lat, lon)).join()})` : '#ffe9b0');
+    g.fillStyle = quiet || (grid ? `rgb(${rgbOf(grid(lat, lon)).join()})` : '#f0e9cf');
     g.beginPath(); g.arc(P.x + v[0] * P.r, P.y - v[1] * P.r, s, 0, 7); g.fill();
   }
   if (P.rods > 0.5) rodList.forEach((c) => {
@@ -395,11 +418,13 @@ function frame(t) {
     q = qmul(hand.q, qmul(q, qaxis(0, 1, 0, sway)));
   }
   P.q = q; live = P;
-  if (gl) { const s = P.open > 0.98 ? '' : smooth(0.75, 1, P.open).toFixed(2), a = $('ascii').style; if (a.opacity !== s) a.opacity = s; } // the characters arrive when the map lies flat
+  if (gl) { const s = P.open > 0.98 ? '' : smooth(0.75, 1, P.open).toFixed(2), a = $('ascii').style; if (a.opacity !== s) a.opacity = s; } // the dot map arrives when the map lies flat
   // The big number stands still in the window and only shows while its horizon does.
   const w = where(scrollY), gA = keys[w.i].mark, gB = keys[w.j].mark;
   root.classList.toggle('g-off', !(((gA && (gB || w.t < 0.1)) || (gB && w.t > 0.8)) && $('status').getBoundingClientRect().bottom < 70));
   paintSky(P.sky);
+  // The margin thermometer only speaks where nothing else on screen already gives the number or the limits.
+  therm(P.flag || P.arcs > 0.1 || (keys[P.key] && keys[P.key].pose === POSE.rank) ? null : P.tw);
   const s = [P.x, P.y, P.r, ...q, P.veil, P.open, P.rods, P.arcs, P.mapH || 0].map((v) => v.toFixed(4)).join() + skyWas + rodList.length + (P.flag ? P.flag.name + P.flag.tw : '');
   if (s !== sig) {
     sig = s;
@@ -409,10 +434,12 @@ function frame(t) {
   }
   fN++; fA += dt; if (fA >= 1) { stats.fps = Math.round((fN / fA) * 10) / 10; fN = 0; fA = 0; }
 }
-// The quiet relief moves away from the ink colour, so words over it only gain contrast or stay safe.
+// The quiet relief behind text. On pale skies it is pressed a little toward the ink, only as far as the words'
+// contrast can spare (it fades out as the sky nears mid tone); on dark skies it lifts away from the pale ink.
 function setRelief(sky) {
-  const L = lum(sky), m = Math.max(...sky), to = darkInk ? sky.map((v) => mix((v / m) * 255, 255, 0.3)) : L < 0.03 ? SEA : [6, 4, 60];
-  U.lift.value.setRGB(to[0] / 255, to[1] / 255, to[2] / 255, T3.SRGBColorSpace); U.press.value = darkInk ? 0.3 : 0.34;
+  const L = lum(sky), spare = clamp(((L + 0.05) / (lum(INK) + 0.05) - 8) / 5, 0, 1);
+  const to = darkInk ? sky.map((v, i) => mix(v, INK[i], 0.4)) : L < 0.03 ? [36, 74, 104] : [8, 22, 38];
+  U.lift.value.setRGB(to[0] / 255, to[1] / 255, to[2] / 255, T3.SRGBColorSpace); U.press.value = darkInk ? 0.32 * spare : 0.34;
 }
 function drawGL(P) {
   const d = distOf(P.r), px = d / F; // px: size of one CSS pixel at the Earth's centre
@@ -426,12 +453,14 @@ function drawGL(P) {
   U.sky.value.setRGB(P.sky[0] / 255, P.sky[1] / 255, P.sky[2] / 255, T3.SRGBColorSpace);
   if (P.mapW) U.half.value.set((P.mapW / 2) * px, (P.mapH / 2) * px);
   halo.position.z = 1 / d; U.sil.value = Math.sqrt(1 - 1 / (d * d));
-  U.ink.value.set(darkInk ? 0x0e0218 : 0xffffff); U.arcs.value = P.arcs; U.width.value = px * (phone ? 2.5 : 3.5);
+  U.ink.value.set(darkInk ? 0x0d2436 : 0xf8f7f1); U.air.value = darkInk ? clamp(P.r / 320, 0.3, 1) : 0.18; U.arcs.value = P.arcs; U.width.value = px * (phone ? 2.5 : 3.5); // halo only on a pale sky: no glow on a dark one
   [[arc31, 31], [arc35, 35]].forEach(([a, v]) => { const R = 1 + rise(v); a.userData.R.value = (R * d) / Math.sqrt(d * d - R * R); a.visible = P.arcs > 0.01; });
   U.reach.value.set(tall ? 1 : 0.2, (phone ? 4 : 6) / P.r);
   placeRods(P, sunB, px);
   renderer.render(scene, camera);
+  if (!arrived) { arrived = true; requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('earth-in'))); }
 }
+let arrived = false;
 // Words that stand on the Earth: the flag on the chosen rod and the names of the two limit lines.
 function marks(P) {
   const d = distOf(P.r);
@@ -454,7 +483,7 @@ function marks(P) {
 }
 
 // ---------- turn it by hand, tap it to read any place ----------
-const onStage = (e) => e.target.closest && e.target.closest('[data-stage]') && !e.target.closest('button, a, input, form, label, h1, h2, h3, p, ol') && live && live.veil < 0.3 && live.open < 0.1;
+const onStage = (e) => e.target.closest && e.target.closest('[data-stage]') && (e.target.id === 'globeO' || !e.target.closest('button, a, input, form, label, h1, h2, h3, p, ol')) && live && live.veil < 0.3 && live.open < 0.1;
 const hit = (e) => live && Math.hypot(e.clientX - live.x, e.clientY - live.y) < live.r * 1.03;
 addEventListener('pointerdown', (e) => { if (onStage(e) && hit(e)) Object.assign(hand, { on: true, moved: false, x: e.clientX, y: e.clientY, id: e.pointerId, touch: e.pointerType === 'touch' }); });
 addEventListener('pointermove', (e) => {
@@ -503,6 +532,7 @@ addEventListener('scroll', story, { passive: true });
 function take(d) {
   if (!d) return;
   if (d.ramp) ramp = d.ramp;
+  if (d.sky) skyRamp = d.sky;
   if (d.land) land = d.land;
   if (d.heat) Object.assign(heat, d.heat);
   if (d.active !== undefined) active = d.active;

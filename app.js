@@ -7,7 +7,7 @@ const REV = 'https://api.bigdatacloud.net/data/reverse-geocode-client';
 const AQ = 'https://air-quality-api.open-meteo.com/v1/air-quality';
 const CLIM = 'https://climate-api.open-meteo.com/v1/climate';
 const VARS = 'temperature_2m,relative_humidity_2m,surface_pressure';
-const BAND = { low: '#19b5c9', moderate: '#ffd51f', high: '#ff8a10', severe: '#f0281e', extreme: '#b80d4e', lethal: '#4d0a4a' };
+const BAND = { low: '#37a1b8', moderate: '#f0e07f', high: '#f39762', severe: '#f2594f', extreme: '#a31b41', lethal: '#4e1239' };
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const f1 = (x) => x.toFixed(1);
 const hhmm = (t) => t.slice(11, 16);
@@ -21,27 +21,33 @@ const wdayLong = (d) => new Date(d + 'T12:00').toLocaleDateString(undefined, { w
 // 50 cities across the world's hot and humid belts, both hemispheres.
 const CITIES = window.HG_CITIES.map(([name, country, lat, lon]) => ({ name, country, lat, lon }));
 
-// Continuous colour scale for wet-bulb, shared by map, legend and explorer.
-const STOPS = [[-12, '#f4f7ff'], [4, '#bcd3ff'], [13, '#5f97ff'], [18, '#19b5c9'], [22, '#ffd51f'], [25, '#ffa50f'], [27, '#ff7410'], [29.5, '#f0281e'], [32.5, '#b80d4e'], [36, '#4d0a4a']];
+// Continuous colour scale for wet-bulb, shared by map, legend and explorer. Set in OKLCH: blue when cool,
+// sulphur and sand as humid heat builds, red from the severe band, oxblood past the limits.
+const STOPS = [[-12, '#e3f1fb'], [4, '#a8d1ee'], [13, '#4b99d7'], [18, '#37a1b8'], [22, '#f0e07f'], [25, '#f7c56d'], [27, '#f39762'], [29.5, '#f2594f'], [31, '#f0574e'], [31.01, '#bd1f3d'], [32.5, '#a31b41'], [36, '#4e1239']];
+// The sky's scale is quieter: clear blue when dry, milky haze when warm and humid, a rose flush as it nears severe.
+// Both scales step at 31 °C, the limit measured in healthy adults, so neither ever rests at a mid tone no ink can read on.
+const SKY = [[-12, '#ebf5fd'], [4, '#c7e2f6'], [13, '#93c4ea'], [18, '#b9deee'], [22, '#e0f3f4'], [25, '#f1f5ed'], [27, '#fddddf'], [29.5, '#f8a4a3'], [31, '#f58b88'], [31.01, '#b23645'], [32.5, '#a32f44'], [36, '#4a1937']];
 const rgb = (h) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16));
-function ramp(tw) {
-  if (tw <= STOPS[0][0]) return rgb(STOPS[0][1]);
-  for (let i = 1; i < STOPS.length; i++) {
-    if (tw <= STOPS[i][0]) {
-      const [a, ca] = STOPS[i - 1], [b, cb] = STOPS[i], f = (tw - a) / (b - a), A = rgb(ca), B = rgb(cb);
+const scale = (S) => (tw) => {
+  if (tw <= S[0][0]) return rgb(S[0][1]);
+  for (let i = 1; i < S.length; i++) {
+    if (tw <= S[i][0]) {
+      const [a, ca] = S[i - 1], [b, cb] = S[i], f = (tw - a) / (b - a), A = rgb(ca), B = rgb(cb);
       return A.map((v, k) => Math.round(v + (B[k] - v) * f));
     }
   }
-  return rgb(STOPS[STOPS.length - 1][1]);
-}
+  return rgb(S[S.length - 1][1]);
+};
+const ramp = scale(STOPS), skyRamp = scale(SKY);
 const rampCss = (tw) => `rgb(${ramp(tw).join(',')})`;
 // Dark or white words, whichever reads better on a colour.
 const lumOf = (c) => c.map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
-const inkOn = (c) => ((lumOf(c) + 0.05) / 0.052 >= 1.05 / (lumOf(c) + 0.05) ? '#0e0218' : '#ffffff');
-const cssVar = (n) => document.documentElement.style.getPropertyValue(n).trim() || (n === '--ink' ? '#0e0218' : '#ff8010');
+const INK_L = lumOf([13, 36, 54]), PALE_L = lumOf([248, 247, 241]);
+const inkOn = (c) => { const L = lumOf(c); return (L + 0.05) / (INK_L + 0.05) >= (PALE_L + 0.05) / (L + 0.05) ? '#0d2436' : '#f8f7f1'; };
+const cssVar = (n) => document.documentElement.style.getPropertyValue(n).trim() || (n === '--ink' ? '#0d2436' : '#edf5f8');
 
 // The Earth behind the page (earth.js) reads everything it shows from here.
-const HG = (window.HG = { state: { ramp, heat: {} } });
+const HG = (window.HG = { state: { ramp, sky: skyRamp, heat: {} } });
 function stage(d) {
   const heat = { ...HG.state.heat, ...d.heat };
   Object.assign(HG.state, d, { heat });
@@ -61,7 +67,7 @@ function status(msg, err) { const s = $('status'); s.textContent = msg; s.classL
 
 // Smooth scrolling (Lenis), off for readers who ask for less motion.
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const lenis = window.Lenis && !calm ? new Lenis({ autoRaf: true, lerp: 0.09 }) : null;
+const lenis = window.Lenis && !calm ? new Lenis({ autoRaf: true, lerp: 0.12 }) : null;
 const goTo = (el) => (lenis ? lenis.scrollTo(el) : el.scrollIntoView());
 HG.scrollTo = (y) => (lenis ? lenis.scrollTo(y) : scrollTo(0, y));
 
@@ -251,6 +257,70 @@ function heroStat(c) {
   const a = { ...known, ...c, tw };
   stage({ active: a, heat: tw == null ? {} : { cover: tw } });
 }
+// ---------- The hero's live sentence: drag either number and the sky, the verdict and the thermometer follow ----------
+const SAY = {
+  low: 'Sweat cools you easily.',
+  moderate: 'Sweat still works. Take breaks in the shade.',
+  high: 'Sweat is struggling. Hard work outside is risky.',
+  severe: 'Sweat is failing older people and children.',
+  extreme: 'Past the limit measured in healthy adults.',
+  lethal: 'No body can cool itself here, even at rest in shade.'
+};
+const DIAL = { dT: { k: 't', min: 20, max: 50, step: 0.5, per: 0.07, unit: '°', name: 'air' }, dRH: { k: 'rh', min: 5, max: 100, step: 1, per: 0.22, unit: '%', name: 'humidity' } };
+const dial = { t: 32, rh: 68, p: undefined, touched: false };
+let dialRaf = 0;
+const snap = (v, d) => Math.max(d.min, Math.min(d.max, Math.round(v / d.step) * d.step));
+const shown = (v) => (v % 1 ? v.toFixed(1) : String(v));
+function dialPaint() {
+  const tw = !dial.touched && now ? now.tw : H.wetBulb(dial.t, dial.rh, dial.p), b = H.band(tw);
+  for (const [id, d] of Object.entries(DIAL)) {
+    const el = $(id), v = dial[d.k];
+    el.textContent = shown(v) + d.unit;
+    el.setAttribute('aria-valuenow', v); el.setAttribute('aria-valuetext', `${shown(v)}${d.unit === '°' ? ' °C' : ' percent'} ${d.name}`);
+  }
+  $('dTw').textContent = `${f1(tw)}°`;
+  $('dSay').textContent = SAY[b.key];
+  $('dWhere').textContent = dial.touched || !now || !city ? 'Try it:' : `${city.name}, right now:`;
+  $('dReset').hidden = !dial.touched || !now;
+  if (now) $('dReset').textContent = `Back to ${city.name} now`;
+  stage({ heat: { cover: tw } });
+  // Once the visitor has chosen numbers, the explorer further down starts from them.
+  if (dial.touched && !dialRaf) dialRaf = requestAnimationFrame(() => { dialRaf = 0; $('t').value = dial.t; $('rh').value = dial.rh; explore(); });
+}
+function dialFrom(n) {
+  dial.touched = false;
+  if (n) { dial.t = snap(n.temp, DIAL.dT); dial.rh = snap(n.rh, DIAL.dRH); dial.p = n.p; }
+  dialPaint();
+}
+function dialSet(d, v) {
+  v = snap(v, d);
+  if (v === dial[d.k] && dial.touched) return;
+  dial[d.k] = v; dial.touched = true; dialPaint();
+}
+for (const [id, d] of Object.entries(DIAL)) {
+  const el = $(id);
+  // A sideways drag sets the number; a finger moving up or down still scrolls the page.
+  let start = null;
+  el.addEventListener('pointerdown', (e) => { start = { x: e.clientX, y: e.clientY, v: dial[d.k], id: e.pointerId, on: e.pointerType !== 'touch' }; if (start.on) { el.setPointerCapture(e.pointerId); el.classList.add('held'); } e.preventDefault(); });
+  el.addEventListener('pointermove', (e) => {
+    if (!start || e.pointerId !== start.id) return;
+    const dx = e.clientX - start.x, dy = e.clientY - start.y;
+    if (!start.on) { if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return; if (Math.abs(dy) > Math.abs(dx)) { start = null; return; } start.on = true; el.setPointerCapture(e.pointerId); el.classList.add('held'); }
+    dialSet(d, start.v + dx * d.per);
+  });
+  const end = () => { start = null; el.classList.remove('held'); };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  el.addEventListener('keydown', (e) => {
+    const big = e.shiftKey ? 10 : 1, k = e.key;
+    const to = k === 'ArrowRight' || k === 'ArrowUp' ? dial[d.k] + d.step * big : k === 'ArrowLeft' || k === 'ArrowDown' ? dial[d.k] - d.step * big
+      : k === 'PageUp' ? dial[d.k] + d.step * 10 : k === 'PageDown' ? dial[d.k] - d.step * 10 : k === 'Home' ? d.min : k === 'End' ? d.max : null;
+    if (to == null) return;
+    e.preventDefault(); dialSet(d, to);
+  });
+}
+$('dReset').addEventListener('click', () => dialFrom(now));
+dialPaint();
+
 let flagKey = '', flagCity = null;
 HG.flag = (c) => {
   const key = c.name + c.tw;
@@ -310,6 +380,7 @@ async function pick(c) {
     now = { time: cur.time, temp: cur.temperature_2m, rh: cur.relative_humidity_2m, tw: H.wetBulb(cur.temperature_2m, cur.relative_humidity_2m, cur.surface_pressure) };
     now.band = H.band(now.tw);
     heroStat({ ...c, tw: now.tw, temp: now.temp, rh: now.rh });
+    now.p = cur.surface_pressure; dialFrom(now);
     status(`Live forecast for ${c.name}, updated ${hhmm(cur.time)} local time.`);
     try { history.replaceState(null, '', `?city=${encodeURIComponent(c.name)}`); } catch (e) {}
     update();
@@ -454,7 +525,7 @@ function gauge() {
 
 // ---------- Hourly chart ----------
 const svg = $('chart');
-const LIMC = '#ffffff', NOWC = '#ffffff';
+const LIMC = 'currentColor', NOWC = 'currentColor';
 let geom = null;
 function draw() {
   if (!hours.length) return;
@@ -466,7 +537,7 @@ function draw() {
   geom = { x, y, m, W, Ht };
   const narrow = W < 600, fs = narrow ? 13 : 17;
   let s = `<defs><linearGradient id="tw" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${y(y1)}" y2="${y(y0)}">${STOPS.slice().reverse().map(([v, c]) => `<stop offset="${Math.max(0, Math.min(100, ((y1 - v) / (y1 - y0)) * 100))}%" stop-color="${c}"/>`).join('')}</linearGradient>
-    <linearGradient id="area" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".3"/><stop offset="1" stop-color="#ffffff" stop-opacity=".04"/></linearGradient></defs>`;
+    <linearGradient id="area" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".14"/><stop offset="1" stop-color="currentColor" stop-opacity=".02"/></linearGradient></defs>`;
   for (let v = Math.ceil(y0 / 4) * 4; v <= y1; v += 4) s += `<text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end" font-size="${fs}" fill="currentColor" >${v}°</text>`;
   hours.forEach((h, i) => { if (h.time.endsWith('T00:00') && i) s += `<line x1="${x(i)}" x2="${x(i)}" y1="${m.t}" y2="${Ht - m.b}" stroke="currentColor" opacity=".25"/>`; });
   
@@ -487,7 +558,7 @@ function draw() {
   hours.forEach((h, i) => { if (h.tw >= 28) s += `<circle cx="${x(i)}" cy="${y(h.tw)}" r="${narrow ? 4 : 7}" fill="#fff" stroke="${BAND[h.band.key]}" stroke-width="3"/>`; });
   const ni = now ? hours.findIndex((h) => h.time.slice(0, 13) === now.time.slice(0, 13)) : -1;
   if (ni >= 0) s += `<line x1="${x(ni)}" x2="${x(ni)}" y1="${m.t}" y2="${Ht - m.b}" stroke="${NOWC}" stroke-width="3"/><text x="${x(ni) + 5}" y="${m.t + 14}" font-size="${fs}" font-weight="700" fill="${NOWC}">Now</text>`;
-  s += `<line id="cur" y1="${m.t}" y2="${Ht - m.b}" stroke="currentColor" opacity="0"/><circle id="curDot" r="11" fill="#fff" stroke="#0e0218" stroke-width="4" opacity="0"/>`;
+  s += `<line id="cur" y1="${m.t}" y2="${Ht - m.b}" stroke="currentColor" opacity="0"/><circle id="curDot" r="9" fill="#f8f7f1" stroke="#0d2436" stroke-width="3" opacity="0"/>`;
   svg.setAttribute('viewBox', `0 0 ${W} ${Ht}`);
   svg.innerHTML = s;
 }
@@ -549,12 +620,12 @@ function paintBase() {
       started ? ctx.lineTo(X, Y) : (ctx.moveTo(X, Y), started = true);
       lx = X; ly = Y;
     }
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.setLineDash(dash); ctx.stroke(); ctx.setLineDash([]);
-    ctx.font = `700 ${fpx(15)}px "Special Gothic", sans-serif`; ctx.fillStyle = '#fff'; ctx.textAlign = 'right';
+    ctx.strokeStyle = '#f8f7f1'; ctx.lineWidth = 2.5; ctx.setLineDash(dash); ctx.stroke(); ctx.setLineDash([]);
+    ctx.font = `600 ${fpx(15)}px "Host Grotesk", Arial, sans-serif`; ctx.fillStyle = '#f8f7f1'; ctx.textAlign = 'right';
     const tx = Math.min(lx - fpx(14), cv.width - pad.r - fpx(14)), ty = Math.max(ly - fpx(16), fpx(26));
-    ctx.lineWidth = fpx(4); ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(18,8,11,.55)'; ctx.strokeText(`${lim} °C`, tx, ty); ctx.fillText(`${lim} °C`, tx, ty); ctx.textAlign = 'left';
+    ctx.lineWidth = fpx(4); ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(13,36,54,.6)'; ctx.strokeText(`${lim} °C`, tx, ty); ctx.fillText(`${lim} °C`, tx, ty); ctx.textAlign = 'left';
   });
-  ctx.fillStyle = INK(); ctx.font = `${fpx(14)}px "Special Gothic", sans-serif`; ctx.textAlign = 'center';
+  ctx.fillStyle = INK(); ctx.font = `500 ${fpx(14)}px "Host Grotesk", Arial, sans-serif`; ctx.textAlign = 'center';
   for (let t = 20; t <= 50; t += 5) ctx.fillText(`${t}°`, cx(t), cv.height - fpx(20));
   ctx.fillText('Air temperature (°C)', pad.l + (cv.width - pad.l - pad.r) / 2, cv.height - 3);
   ctx.textAlign = 'right';
@@ -564,9 +635,9 @@ function paintBase() {
 }
 function ring(t, rh, fill, label) {
   ctx.beginPath(); ctx.arc(cx(t), cy(rh), fpx(10), 0, 7); ctx.fillStyle = fill; ctx.fill();
-  ctx.lineWidth = fpx(3); ctx.strokeStyle = '#12080b'; ctx.stroke();
+  ctx.lineWidth = fpx(3); ctx.strokeStyle = '#0d2436'; ctx.stroke();
   if (label) {
-    ctx.font = `700 ${fpx(14)}px "Special Gothic", sans-serif`; ctx.fillStyle = '#fff';
+    ctx.font = `600 ${fpx(14)}px "Host Grotesk", Arial, sans-serif`; ctx.fillStyle = '#f8f7f1';
     const X = cx(t) + 16, txt = label;
     ctx.textAlign = X + ctx.measureText(txt).width > cv.width - 6 ? 'right' : 'left';
     ctx.fillText(txt, ctx.textAlign === 'right' ? cx(t) - 16 : X, cy(rh) + 5);
@@ -581,17 +652,17 @@ function explore() {
   const onChart = now && now.temp >= T0 && now.temp <= T1;
   if (onChart) {
     const nrh = Math.max(R0, now.rh), X = cx(now.temp), Y = cy(nrh), lab = `${city.name} now`;
-    ctx.beginPath(); ctx.arc(X, Y, fpx(14), 0, 7); ctx.lineWidth = fpx(3); ctx.strokeStyle = '#fff'; ctx.stroke();
-    ctx.font = `700 ${fpx(14)}px "Special Gothic", sans-serif`; ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(X, Y, fpx(14), 0, 7); ctx.lineWidth = fpx(3); ctx.strokeStyle = '#f8f7f1'; ctx.stroke();
+    ctx.font = `600 ${fpx(14)}px "Host Grotesk", Arial, sans-serif`; ctx.fillStyle = '#f8f7f1';
     const below = Y + fpx(34) < cv.height - pad.b, LY = below ? Y + fpx(34) : Y - fpx(22);
     ctx.textAlign = 'center';
     const LX = Math.max(pad.l + ctx.measureText(lab).width / 2, Math.min(cv.width - 6 - ctx.measureText(lab).width / 2, X));
-    ctx.lineWidth = fpx(4); ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(18,8,11,.7)'; ctx.strokeText(lab, LX, LY); ctx.fillText(lab, LX, LY); ctx.textAlign = 'left';
+    ctx.lineWidth = fpx(4); ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(13,36,54,.72)'; ctx.strokeText(lab, LX, LY); ctx.fillText(lab, LX, LY); ctx.textAlign = 'left';
   }
   if (city && now) $('nowNote').textContent = onChart
     ? `The ringed dot is ${city.name} right now.`
     : `${city.name} is at ${f1(now.temp)} °C right now, off this chart's 20 to 50 °C range.`;
-  ring(t, rh, '#fff');
+  ring(t, rh, '#f8f7f1');
   const tw = H.wetBulb(t, rh), hi = H.heatIndex(t, rh), wb = H.wbgtShade(t, rh), b = H.band(tw);
   $('read').innerHTML = [[f1(tw), 'Wet-bulb °C'], [fHI(t, hi), 'Heat index °C'], [fWB(t, wb), 'Shade WBGT °C']].map(([v, l]) => /\d/.test(v) && !/>/.test(v) ? `<div><b>${v}</b><span>${l}</span></div>` : `<div class="off"><b>${v === 'n/a' ? '–' : v === 'off chart' ? '–' : v}</b><span>${l}<br>${v === 'n/a' ? 'only above 27 °C air' : 'formula out of range'}</span></div>`).join('');
   $('verdict').innerHTML = `<strong>${b.label} risk.</strong> ${esc(b.advice)}`;
@@ -645,7 +716,7 @@ function drawSurf() {
     return [W / 2 + x1 * s * R, Hh * 0.47 - up * s * R, dep];
   };
   const text = (txt, x, y, align, color = INK(), size = innerWidth < 640 ? 14 : 18) => {
-    sc.font = `600 ${f(size)}px "Special Gothic", sans-serif`; sc.textAlign = align;
+    sc.font = `500 ${f(size)}px "Host Grotesk", Arial, sans-serif`; sc.textAlign = align;
     sc.lineWidth = f(4); sc.lineJoin = 'round'; sc.strokeStyle = cssVar('--sky'); sc.strokeText(txt, x, y);
     sc.fillStyle = color; sc.fillText(txt, x, y);
   };
@@ -673,7 +744,7 @@ function drawSurf() {
       started ? sc.lineTo(q[0], q[1]) : (sc.moveTo(q[0], q[1]), started = true);
       if (!end || q[1] < end[1]) end = q;
     }
-    sc.setLineDash(dash); sc.strokeStyle = '#fff'; sc.lineWidth = f(2.5); sc.stroke(); sc.setLineDash([]);
+    sc.setLineDash(dash); sc.strokeStyle = '#f8f7f1'; sc.lineWidth = f(2.5); sc.stroke(); sc.setLineDash([]);
     if (end) text(`${lim} °C`, Math.min(W - f(40), end[0] + f(10)), end[1] - f(8), 'left');
   });
   const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
@@ -684,13 +755,13 @@ function drawSurf() {
   [[5], [100]].forEach(([r]) => { const q = pr(1, gy(r), ZMIN); text(`${r}%`, q[0] + f(12), q[1] - f(4), 'left', INK()); });
   if (now && now.temp >= T0 && now.temp <= T1) {
     const nrh = Math.max(R0, now.rh), q = pr(gx(now.temp), gy(nrh), gz(H.wetBulb(now.temp, nrh)));
-    sc.beginPath(); sc.arc(q[0], q[1], f(11), 0, 7); sc.lineWidth = f(2); sc.strokeStyle = '#fff'; sc.stroke();
+    sc.beginPath(); sc.arc(q[0], q[1], f(11), 0, 7); sc.lineWidth = f(2); sc.strokeStyle = '#f8f7f1'; sc.stroke();
     text(`${city.name} now`, q[0], q[1] - f(18), 'center');
   }
   const t = +$('t').value, rh = +$('rh').value, tw = H.wetBulb(t, rh);
   const top = pr(gx(t), gy(rh), gz(tw)), foot = pr(gx(t), gy(rh), ZMIN);
   sc.setLineDash([f(3), f(4)]); sc.strokeStyle = 'rgba(255,255,255,.75)'; sc.lineWidth = f(1.5); line(foot, top); sc.setLineDash([]);
-  sc.beginPath(); sc.arc(top[0], top[1], f(8), 0, 7); sc.fillStyle = '#fff'; sc.fill(); sc.lineWidth = f(3); sc.strokeStyle = '#0d0709'; sc.stroke();
+  sc.beginPath(); sc.arc(top[0], top[1], f(8), 0, 7); sc.fillStyle = '#f8f7f1'; sc.fill(); sc.lineWidth = f(3); sc.strokeStyle = '#0d2436'; sc.stroke();
   const flip = top[0] + f(innerWidth < 640 ? 130 : 170) > W;
   text(`${f1(tw)}°${innerWidth < 380 ? '' : ' wet-bulb'}`, top[0] + f(flip ? -14 : 14), top[1] + f(5), flip ? 'right' : 'left', INK(), 20);
 }
@@ -753,7 +824,7 @@ $('share').addEventListener('click', async () => {
   setTimeout(() => { b.textContent = 'Copy link to this city'; }, 2500);
 });
 
-// Tap anywhere on the Earth, the flat map or the character map, for that spot's forecast.
+// Tap anywhere on the Earth, the flat map or the dot map, for that spot's forecast.
 async function pickAt(lat, lon) {
   status('Looking up that spot…');
   let name = `${Math.abs(lat).toFixed(1)}°${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lon).toFixed(1)}°${lon >= 0 ? 'E' : 'W'}`, country = '';
@@ -762,16 +833,15 @@ async function pickAt(lat, lon) {
 }
 HG.pick = pick; HG.pickAt = pickAt;
 
-// ---------- Live character field ----------
-// 240 live readings on a 15° grid, interpolated onto a 160 x 35 character map. Land comes from
+// ---------- Live dot field ----------
+// 240 live readings on a 15° grid, interpolated onto a 160 x 35 dot map. Land comes from
 // Natural Earth 110m (world-atlas), run-length encoded in base 36: alternating sea and land runs.
 const LAND_RLE = 'o,7,1,1,2,2,1,1,1,7,8,g,w,3,5,1,1,o,5,4,e,1,6,r,2,e,6,d,i,a,6,1,1,1n,2,12,3,5,4,9,5,4,b,23,6,x,6,5,8,3,l,6,1,1y,9,4,6,m,5,8,o,2,4,5,2,1k,4,3,f,1,c,n,1,a,l,4,3,1n,7,3,v,w,n,1u,15,s,1,2,m,1s,1,1,15,p,q,h,4,17,2,2,15,m,t,4,6,2,1,18,1,3,5,1,17,k,v,8,8,15,2,2,1,4,19,g,w,c,1,19,4,1,1e,9,5,1,u,1o,1k,7,10,1p,1n,4,3,1,4,1,2,1,n,y,5,9,1,9,1s,8,5,1,2,1,l,q,1,6,7,5,5,6,5,1,1t,4,t,u,b,3,7,6,21,2,2,7,l,t,b,2,8,1,1,2,6,2,1x,c,i,r,m,2,5,2,20,d,q,h,m,3,3,3,2,1,1x,i,m,f,p,3,2,3,1,1,4,2,1,2,1p,k,l,d,s,2,5,2,5,5,2,1,1l,j,m,c,v,2,b,2,1,1,1o,h,m,d,3,1,10,3,2,1,1r,g,m,d,2,2,x,a,e,1,1c,e,o,a,3,3,t,f,1q,d,p,a,3,2,t,i,1o,a,t,8,z,i,1o,9,v,5,12,h,1o,8,23,2,8,6,a,1,1d,7,2h,2,c,2,1c,4,2l,2,9,2,1d,5,2v,2,1e,4,3,1,49,3,32';
 const AC = 160, AR = 35, AN = 75, AS = -56, GLON = 24, GLAT = 10, GN = 70, GS = -50;
 const landMask = new Uint8Array(AC * AR);
 LAND_RLE.split(',').reduce(([i, on], t) => { const n = parseInt(t, 36); if (on) landMask.fill(1, i, i + n); return [i + n, !on]; }, [0, false]);
-const GLYPH = ' .:-=+*#%@';
 const av = new Float32Array(AC * AR), fieldCol = [];
-let fieldOK = false, fieldPending = false, fieldStart = 0, fieldHover = -1, fieldRaf = 0, fieldSeen = false, fieldLast = 0;
+let fieldOK = false, fieldPending = false, fieldStart = 0, fieldHover = -1, fieldRaf = 0, fieldSeen = false;
 const cellLat = (r) => AN - ((r + 0.5) / AR) * (AN - AS), cellLon = (c) => -180 + ((c + 0.5) / AC) * 360;
 const fmtLL = (lat, lon) => `${Math.abs(lat).toFixed(1)}°${lat >= 0 ? 'N' : 'S'} ${Math.abs(lon).toFixed(1)}°${lon >= 0 ? 'E' : 'W'}`;
 async function loadField() {
@@ -790,7 +860,7 @@ async function loadField() {
   for (let r = 0; r < AR; r++) for (let c = 0; c < AC; c++) {
     const k = r * AC + c, tw = val(cellLat(r), cellLon(c));
     av[k] = tw;
-    fieldCol[k] = landMask[k] ? rampCss(tw) : '#1d3bff';
+    fieldCol[k] = landMask[k] ? rampCss(tw) : '#1a4c6c';
     if (landMask[k]) { landN++; if (tw >= 24) warm++; }
   }
   const hi = g.reduce((b, v, i) => (v > g[b] ? i : b), 0);
@@ -804,54 +874,55 @@ const ac = $('ascii'), ax = ac.getContext('2d');
 function drawField(ts) {
   const w = ac.clientWidth;
   if (!w) return;
-  // The characters lie on the opened Earth. On tall windows the rows stand further apart.
-  const dpr = Math.min(2, devicePixelRatio || 1), cw = w / AC, fs = cw / 0.6, ch = fs * (innerWidth < innerHeight ? 1.3 : 1), h = Math.round(ch * AR);
+  // A halftone of the readings lies on the opened Earth: the hotter the air, the bigger the dot. On tall windows the rows stand further apart.
+  const dpr = Math.min(2, devicePixelRatio || 1), cw = w / AC, ch = (cw / 0.6) * (innerWidth < innerHeight ? 1.3 : 1), h = Math.round(ch * AR);
   if (ac.style.height !== h + 'px') ac.style.height = h + 'px';
   if (ac.width !== Math.round(w * dpr) || ac.height !== Math.round(h * dpr)) { ac.width = Math.round(w * dpr); ac.height = Math.round(h * dpr); }
   ax.setTransform(dpr, 0, 0, dpr, 0, 0);
   ax.clearRect(0, 0, w, h);
   const noGL = document.documentElement.classList.contains('no-gl');
   if (noGL) for (let k = 0; k < AC * AR; k++) { ax.fillStyle = fieldCol[k]; ax.fillRect((k % AC) * cw, Math.floor(k / AC) * ch, cw + 0.6, ch + 0.6); }
-  ax.font = `700 ${fs * 1.12}px "JetBrains Mono", monospace`; ax.textBaseline = 'middle'; ax.textAlign = 'left';
-  // Rows sweep in from the top when fresh data lands; hot land keeps flickering, like air over a road.
-  const quiet = calm || paused, rows = calm ? AR : Math.min(AR, Math.floor(((ts - fieldStart) / 1100) * AR));
+  // Rows arrive from the top when fresh data lands, then the map holds still.
+  const rows = calm ? AR : Math.min(AR, Math.floor(((ts - fieldStart) / 1100) * AR)), R = Math.min(cw, ch) * 0.5;
+  ax.fillStyle = '#0d2436'; ax.globalAlpha = 0.82; ax.beginPath();
   for (let r = 0; r < rows; r++) for (let c = 0; c < AC; c++) {
-    const k = r * AC + c, tw = av[k];
-    let g;
-    if (landMask[k]) {
-      let lv = Math.max(1, Math.min(9, Math.round((tw - 4) / 3)));
-      if (!quiet && tw >= 20 && Math.random() < (tw - 18) * 0.012) lv = Math.max(1, Math.min(9, lv + (Math.random() < 0.5 ? -1 : 1)));
-      g = GLYPH[lv]; ax.globalAlpha = 0.86; ax.fillStyle = '#0e0218';
-    } else {
-      if (tw < 14) continue;
-      g = tw >= 24 ? ':' : '·'; ax.globalAlpha = 0.55; ax.fillStyle = '#fff';
-    }
-    ax.fillText(g, c * cw, (r + 0.5) * ch);
+    const k = r * AC + c;
+    if (!landMask[k]) continue;
+    const d = R * (0.18 + 0.78 * Math.max(0, Math.min(1, (av[k] - 4) / 28)));
+    ax.moveTo(c * cw + cw / 2 + d, (r + 0.5) * ch); ax.arc(c * cw + cw / 2, (r + 0.5) * ch, d, 0, 7);
   }
+  ax.fill();
+  ax.fillStyle = '#f8f7f1'; ax.globalAlpha = 0.5; ax.beginPath();
+  for (let r = 0; r < rows; r++) for (let c = 0; c < AC; c++) {
+    const k = r * AC + c;
+    if (landMask[k] || av[k] < 14) continue;
+    const d = R * (av[k] >= 24 ? 0.24 : 0.14);
+    ax.moveTo(c * cw + cw / 2 + d, (r + 0.5) * ch); ax.arc(c * cw + cw / 2, (r + 0.5) * ch, d, 0, 7);
+  }
+  ax.fill();
   ax.globalAlpha = 1;
-  if (rows < AR) { ax.fillStyle = '#fff'; for (let c = 0; c < AC; c++) if (Math.random() < 0.55) ax.fillText(GLYPH[1 + Math.floor(Math.random() * 9)], c * cw, (rows + 0.5) * ch); }
   if (city && rows === AR) {
     const r = ((AN - city.lat) / (AN - AS)) * AR, c = ((((city.lon + 540) % 360) - 180 + 180) / 360) * AC;
     if (r >= 0 && r < AR) {
-      const x = c * cw, y = r * ch, q = w < 900 ? 18 : Math.max(22, w * 0.02), lab = `${city.name}${now ? ' ' + f1(now.tw) + '°' : ''}`;
-      ax.font = `700 ${q}px "Special Gothic", sans-serif`;
-      const lw = ax.measureText(lab).width + q, right = x + q + lw < w, lx = right ? x + q * 0.8 : x - q * 0.8 - lw, ly = Math.max(0, Math.min(h - q * 1.6, y - q * 0.8));
-      ax.fillStyle = '#0e0218'; ax.fillRect(lx, ly, lw, q * 1.6);
-      ax.fillStyle = '#fff'; ax.fillText(lab, lx + q / 2, ly + q * 0.84);
-      ax.beginPath(); ax.arc(x, y, q * 0.42, 0, 7); ax.fillStyle = '#fff'; ax.fill(); ax.lineWidth = q * 0.18; ax.strokeStyle = '#0e0218'; ax.stroke();
+      const x = c * cw, y = r * ch, q = w < 900 ? 16 : Math.max(18, w * 0.014), lab = `${city.name}${now ? ' ' + f1(now.tw) + '°' : ''}`;
+      ax.font = `600 ${q}px "Host Grotesk", Arial, sans-serif`; ax.textBaseline = 'middle'; ax.textAlign = 'left';
+      const lw = ax.measureText(lab).width + q * 1.2, right = x + q + lw < w, lx = right ? x + q * 0.9 : x - q * 0.9 - lw, ly = Math.max(0, Math.min(h - q * 2, y - q));
+      ax.fillStyle = '#0d2436'; ax.fillRect(lx, ly, lw, q * 2);
+      ax.fillStyle = '#f8f7f1'; ax.fillText(lab, lx + q * 0.6, ly + q * 1.02);
+      ax.beginPath(); ax.arc(x, y, q * 0.4, 0, 7); ax.fillStyle = '#f8f7f1'; ax.fill(); ax.lineWidth = q * 0.16; ax.strokeStyle = '#0d2436'; ax.stroke();
     }
   }
   if (fieldHover >= 0) {
-    ax.strokeStyle = '#fff'; ax.lineWidth = 3;
-    ax.strokeRect((fieldHover % AC) * cw - 3, Math.floor(fieldHover / AC) * ch - 3, cw + 6, ch + 6);
+    ax.strokeStyle = '#0d2436'; ax.lineWidth = 2;
+    ax.strokeRect((fieldHover % AC) * cw - 2, Math.floor(fieldHover / AC) * ch - 2, cw + 4, ch + 4);
   }
 }
 function fieldFrame(ts) {
   fieldRaf = 0;
   if (!fieldOK || !fieldSeen) return;
   if (fieldPending) { fieldStart = ts; fieldPending = false; }
-  if (calm || ts - fieldLast > 80 || ts - fieldStart < 1200) { fieldLast = ts; drawField(ts); }
-  if (!calm && !(paused && ts - fieldStart > 1300)) fieldRaf = requestAnimationFrame(fieldFrame);
+  drawField(ts);
+  if (!calm && ts - fieldStart < 1200) fieldRaf = requestAnimationFrame(fieldFrame);
 }
 function kickField() { if (!fieldRaf) fieldRaf = requestAnimationFrame(fieldFrame); }
 new IntersectionObserver((es) => { fieldSeen = es[0].isIntersecting; if (fieldSeen) kickField(); }).observe(ac);

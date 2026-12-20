@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HeatGuard · Live wet-bulb heat risk</title>
 <meta name="description" content="Live wet-bulb temperature for any city: the measure of whether the human body can still cool itself. 7-day hourly risk forecast, safest hours outside, and a climate what-if.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23ff7a10'/%3E%3Ccircle cx='32' cy='46' r='26' fill='%231d3bff'/%3E%3Cpath d='M32 26V9' stroke='%23fff' stroke-width='5'/%3E%3Ccircle cx='32' cy='10' r='6' fill='%23fff'/%3E%3C/svg%3E">
-<meta name="theme-color" content="#ff8010">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23edf5f8'/%3E%3Cpath d='M32 12v26' stroke='%230d2436' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='44' r='10' fill='%230d2436'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#edf5f8">
 <meta name="color-scheme" content="light">
 <meta property="og:title" content="HeatGuard: live wet-bulb heat risk">
 <meta property="og:description" content="The number that says when heat stops being survivable. Live wet-bulb temperature for 50 cities and a 7-day hourly forecast for any city.">
 <meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Special+Gothic+Condensed+One&family=Special+Gothic:wdth,wght@75..100,400..700&family=JetBrains+Mono:wght@700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@300..700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="style.css">
 <link rel="preload" as="image" href="assets/earth.webp" crossorigin>
@@ -23,6 +23,7 @@
 <a class="skip" href="#cityTop">Skip to the forecast</a>
 
 <div class="boot" id="boot" aria-hidden="true"><i></i></div>
+<div class="therm off" id="therm" aria-hidden="true"><div class="tube"><div class="fill"></div></div><div class="bulb"></div><output id="thermOut"></output></div>
 
 <!-- One Earth for the whole page. earth.js draws it here and moves it with the scroll. -->
 <div class="stage" id="stage" aria-hidden="true">
@@ -48,7 +49,12 @@
 <main>
 <header class="cover" id="top" data-stage>
   <div class="cover-text">
-    <h1>Is it <br class="n">too <br class="w">humid <br class="n">to be <br>outside?</h1>
+    <h1><span class="sr">Is it too humid to be outside?</span><span class="hl" aria-hidden="true"><span class="ln">Is it <span class="too">t<span class="globe-o" id="globeO"></span>o</span> humid</span> <span class="ln">to be outside?</span></span></h1>
+    <div class="dial-wrap">
+      <p class="dial" id="dial"><span id="dWhere">Try it:</span> <span class="num" id="dT" role="slider" tabindex="0" aria-label="Air temperature" aria-valuemin="20" aria-valuemax="50" aria-valuenow="32">32°</span> air at <span class="num" id="dRH" role="slider" tabindex="0" aria-label="Relative humidity" aria-valuemin="5" aria-valuemax="100" aria-valuenow="68">68%</span> humidity makes a wet-bulb of <b id="dTw" aria-live="polite">27.0°</b>. <span id="dSay">Sweat is struggling.</span></p>
+      <p class="dial-hint"><span>Drag either number, or use the arrow keys.</span> <button class="link" id="dReset" type="button" hidden>Back to now</button></p>
+    </div>
+    <div class="act">
     <p class="tag">Heat index says how hot it feels. <strong>Wet-bulb temperature</strong> says whether sweat can still cool you. Past 31&nbsp;°C, even healthy adults at rest start to overheat.</p>
     <form id="find" autocomplete="off">
       <input type="search" id="q" placeholder="Search any city" aria-label="Search any city">
@@ -56,6 +62,7 @@
     </form>
     <p class="ways"><button class="link" id="locate" type="button">Use my location</button> <button class="link" id="flatOpen" type="button">Open the flat map</button> <span class="hint">or tap the Earth</span></p>
     <div id="status" role="status"></div>
+    </div>
   </div>
 </header>
 
@@ -75,11 +82,11 @@
   <div class="field-head">
     <p class="mega" id="fieldNum">&ndash;</p>
     <div>
-      <h2>The whole planet, in live readings</h2>
+      <h2 data-rise="heading">The whole planet, in live readings</h2>
       <p id="fieldSub">Reading 240 points around the globe…</p>
     </div>
   </div>
-  <div class="ascii-box"><canvas id="ascii" role="img" aria-label="Character map of live wet-bulb temperature across the world. Denser characters are closer to the limit."></canvas></div>
+  <div class="ascii-box"><canvas id="ascii" role="img" aria-label="Dot map of live wet-bulb temperature across the world. Bigger dots are closer to the limit."></canvas></div>
   <p class="field-read" id="fieldRead">Point at the map to read any spot. Tap it for that spot's forecast.</p>
   <div class="legend" aria-hidden="true"><div class="ticks"></div><div class="ramp"></div></div>
 </section>
@@ -112,13 +119,13 @@
     <div class="figs small" id="nowExtra"></div>
 
     <div class="week-head" id="weekHead">
-      <h3>The week, hour by hour</h3>
+      <h3 data-rise="heading">The week, hour by hour</h3>
       <p class="keys"><em><i class="wk-sw wk-best"></i>Coolest 2 hours of each day</em> <em><i class="wk-sw wk-over"></i>Over your planning limit</em> <em><i class="wk-sw wk-now"></i>Now</em> <em><i class="wk-sw wk-past"></i>Already passed</em></p>
     </div>
     <div id="week" class="week" role="img" aria-label="Wet-bulb for every hour of the next 7 days"></div>
 
     <div class="plan">
-      <h3>Who is going out, and to do what?</h3>
+      <h3 data-rise="heading">Who is going out, and to do what?</h3>
       <div class="seg" id="who" role="group" aria-label="Who is going outside">
         <button type="button" data-v="0" aria-pressed="true">Healthy adult</button>
         <button type="button" data-v="2" aria-pressed="false">Older adult or child</button>
@@ -137,7 +144,7 @@
     </div>
 
     <div class="chart-head">
-      <h3>Wet-bulb against the survival limits</h3>
+      <h3 data-rise="heading">Wet-bulb against the survival limits</h3>
       <p class="keys"><em><i class="k-tw"></i>Wet-bulb</em> <em><i class="k-t"></i>Air temperature</em> <em><i class="k-lim"></i>Wet-bulb limits</em></p>
     </div>
     <div id="tip" class="tip" aria-live="polite">Move across the chart or the week, or focus the chart and use the arrow keys, to read any hour.</div>
@@ -164,7 +171,7 @@
 
 <section class="explore" id="explore">
   <div class="ex-head">
-    <h2>Where heat becomes unsurvivable</h2>
+    <h2 data-rise="heading">Where heat becomes unsurvivable</h2>
     <p>Every point is one temperature and humidity pair, coloured and raised by its wet-bulb. Dashed: 31&nbsp;°C, the limit measured in healthy young adults. Solid: 35&nbsp;°C, the theoretical limit for anyone. <span id="nowNote">The ringed dot is the selected city right now.</span></p>
   </div>
   <div class="ex-body">
@@ -195,14 +202,14 @@
 <section class="method" id="method">
   <div class="method-grid">
     <div>
-      <h2>How it works</h2>
+      <h2 data-rise="heading">How it works</h2>
       <p>Every hour of the forecast gets its own physics. HeatGuard takes live air temperature, relative humidity and surface pressure from Open-Meteo and solves the psychrometric equation for wet-bulb temperature <i>T<sub>w</sub></i>:</p>
       <p class="eq">e = e<sub>s</sub>(T<sub>w</sub>) − 6.6×10⁻⁴ (1 + 0.00115 T<sub>w</sub>) · P · (T − T<sub>w</sub>)</p>
       <p>Saturation vapour pressure comes from Bolton (1980), and the equation is solved by bisection between the dew point and the air temperature. Because it uses real pressure, it stays accurate for high-altitude cities. The climate what-if adds warming at constant relative humidity, which is how the atmosphere responds to first order (Clausius–Clapeyron).</p>
       <p>Alongside it: the NWS heat index (Rothfusz regression with NWS corrections) and a shade WBGT estimate (Australian Bureau of Meteorology), so you can see where the familiar numbers understate danger.</p>
     </div>
     <div>
-      <h2>Checked, not guessed</h2>
+      <h2 data-rise="heading">Checked, not guessed</h2>
       <ul class="checks">
         <li>Reproduces Stull (2011)'s worked example: 20&nbsp;°C at 50% RH gives 13.7&nbsp;°C.</li>
         <li>Agrees with Stull's independent formula within 1&nbsp;°C from 20 to 50&nbsp;°C and 10 to 99% RH.</li>
@@ -216,14 +223,14 @@
 </section>
 
 <section class="last" id="last" data-stage aria-label="Check another city">
-  <h2>Where are you going?</h2>
+  <h2 data-rise="heading">Where are you going?</h2>
   <button type="button" class="go" id="again">Check another city</button>
 </section>
 </main>
 
 <footer>
   <p><strong>HeatGuard</strong>, built for STEM For Tomorrow 2026.</p>
-  <p>Sources: Sherwood &amp; Huber (2010), <i>PNAS</i>. Vecellio et al. (2022), <i>J. Appl. Physiol.</i> Stull (2011), <i>J. Appl. Meteor. Climatol.</i> Bolton (1980), <i>Mon. Wea. Rev.</i> Weather, air quality, climate projections and geocoding: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0), climate model EC-Earth3P-HR (CMIP6 HighResMIP). Reverse geocoding: BigDataCloud. Flat map: Esri World Dark Gray Canvas, © Esri, HERE, Garmin, © OpenStreetMap contributors. Land outline: Natural Earth via world-atlas. Land height and sea depth on the Earth: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles on AWS</a> (Mapzen; ETOPO1 courtesy of U.S. National Oceanic and Atmospheric Administration; SRTM and GMTED2010 courtesy of the U.S. Geological Survey), drawn taller than real. Map library: Leaflet. 3D: three.js. Smooth scrolling: Lenis. Type: Special Gothic and JetBrains Mono.</p>
+  <p>Sources: Sherwood &amp; Huber (2010), <i>PNAS</i>. Vecellio et al. (2022), <i>J. Appl. Physiol.</i> Stull (2011), <i>J. Appl. Meteor. Climatol.</i> Bolton (1980), <i>Mon. Wea. Rev.</i> Weather, air quality, climate projections and geocoding: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0), climate model EC-Earth3P-HR (CMIP6 HighResMIP). Reverse geocoding: BigDataCloud. Flat map: Esri World Dark Gray Canvas, © Esri, HERE, Garmin, © OpenStreetMap contributors. Land outline: Natural Earth via world-atlas. Land height and sea depth on the Earth: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles on AWS</a> (Mapzen; ETOPO1 courtesy of U.S. National Oceanic and Atmospheric Administration; SRTM and GMTED2010 courtesy of the U.S. Geological Survey), drawn taller than real. Map library: Leaflet. 3D: three.js. Smooth scrolling: Lenis. Type: Host Grotesk.</p>
 </footer>
 
 <dialog class="flat" id="flat" aria-label="Flat map of wet-bulb temperature in 50 cities">
@@ -241,5 +248,6 @@
 <script src="app.js"></script>
 <script type="importmap">{"imports":{"three/webgpu":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.webgpu.js","three/tsl":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.tsl.js"}}</script>
 <script type="module" src="earth.js"></script>
+<script type="module" src="rise.js"></script>
 </body>
 </html>

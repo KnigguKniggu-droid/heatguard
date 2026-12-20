@@ -35,7 +35,7 @@ No build step and no API keys.
 
 ## Data and libraries
 
-Open-Meteo (forecast, ensemble, geocoding, air quality, climate; CC BY 4.0), BigDataCloud reverse geocoding, Esri World Dark Gray basemap, Natural Earth land outline, Three.js 0.180.0, Leaflet 1.9.4, Lenis 1.3.32, and the Special Gothic and JetBrains Mono fonts.
+Open-Meteo (forecast, ensemble, geocoding, air quality, climate; CC BY 4.0), BigDataCloud reverse geocoding, Esri World Dark Gray basemap, Natural Earth land outline, Three.js 0.180.0, Leaflet 1.9.4, Lenis 1.3.32, and the Host Grotesk font.
 
 ## AI assistance
 
