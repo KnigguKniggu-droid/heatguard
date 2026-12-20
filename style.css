@@ -52,6 +52,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .stage { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; background: var(--sky); }
 .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 /* The Earth arrives out of haze: blurred and pale, then clear. The words are there from the first paint. */
+#air { position: absolute; inset: 0; width: 100%; height: 100%; }
 .has-gl #earth { filter: blur(18px); opacity: 0; transform: scale(1.04); }
 .has-gl.earth-in #earth { filter: none; opacity: 1; transform: none; transition: filter 1.3s var(--ease), opacity .9s var(--ease), transform 1.6s var(--ease); }
 .arc { position: absolute; left: 0; top: 0; font-weight: 500; font-size: clamp(13px, 1vw, 16px); line-height: 1.2; opacity: 0; white-space: nowrap; }

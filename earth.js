@@ -92,7 +92,9 @@ const POSE = {
   // On the cover the Earth is the o in "too": it sits in the headline's gap, and the scroll flies it out to the horizon.
   cover() {
     const c = home(), b = box('globeO');
-    return { x: b.left + b.width / 2, y: b.top + b.height / 2, r: Math.max(8, b.width / 2), q: looking(c.lat - 10, c.lon), tw: heat.cover, rods: 0 };
+    // It turns slowly on its own, once every 90 seconds; Pause and reduced motion stop it.
+    const turn = clock * 4;
+    return { x: b.left + b.width / 2, y: b.top + b.height / 2, r: Math.max(8, b.width / 2), q: looking(c.lat - 10, c.lon - turn), tw: heat.cover, rods: 0 };
   },
   horizon(c) {
     const r = tall ? Math.max(W * 1.15, H * 0.62) : H * 1.06, apex = tall ? H * (phone ? 0.74 : 0.75) : H * 0.71;

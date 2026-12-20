@@ -272,6 +272,7 @@ let dialRaf = 0;
 const snap = (v, d) => Math.max(d.min, Math.min(d.max, Math.round(v / d.step) * d.step));
 const shown = (v) => (v % 1 ? v.toFixed(1) : String(v));
 function dialPaint() {
+  if (!$('dial')) return;
   const tw = !dial.touched && now ? now.tw : H.wetBulb(dial.t, dial.rh, dial.p), b = H.band(tw);
   for (const [id, d] of Object.entries(DIAL)) {
     const el = $(id), v = dial[d.k];
@@ -297,7 +298,7 @@ function dialSet(d, v) {
   if (v === dial[d.k] && dial.touched) return;
   dial[d.k] = v; dial.touched = true; dialPaint();
 }
-for (const [id, d] of Object.entries(DIAL)) {
+if ($('dial')) for (const [id, d] of Object.entries(DIAL)) {
   const el = $(id);
   // A sideways drag sets the number; a finger moving up or down still scrolls the page.
   let start = null;
@@ -318,8 +319,7 @@ for (const [id, d] of Object.entries(DIAL)) {
     e.preventDefault(); dialSet(d, to);
   });
 }
-$('dReset').addEventListener('click', () => dialFrom(now));
-dialPaint();
+if ($('dial')) { $('dReset').addEventListener('click', () => dialFrom(now)); dialPaint(); }
 
 let flagKey = '', flagCity = null;
 HG.flag = (c) => {

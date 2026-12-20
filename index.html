@@ -27,6 +27,7 @@
 
 <!-- One Earth for the whole page. earth.js draws it here and moves it with the scroll. -->
 <div class="stage" id="stage" aria-hidden="true">
+  <canvas id="air" aria-hidden="true"></canvas>
   <canvas id="earth"></canvas>
   <span class="arc" id="arc31">31° limit for healthy adults</span>
   <span class="arc" id="arc35">35° limit for anyone</span>
@@ -50,12 +51,8 @@
 <header class="cover" id="top" data-stage>
   <div class="cover-text">
     <h1><span class="sr">Is it too humid to be outside?</span><span class="hl" aria-hidden="true"><span class="ln">Is it <span class="too">t<span class="globe-o" id="globeO"></span>o</span> humid</span> <span class="ln">to be outside?</span></span></h1>
-    <div class="dial-wrap">
-      <p class="dial" id="dial"><span id="dWhere">Try it:</span> <span class="num" id="dT" role="slider" tabindex="0" aria-label="Air temperature" aria-valuemin="20" aria-valuemax="50" aria-valuenow="32">32°</span> air at <span class="num" id="dRH" role="slider" tabindex="0" aria-label="Relative humidity" aria-valuemin="5" aria-valuemax="100" aria-valuenow="68">68%</span> humidity makes a wet-bulb of <b id="dTw" aria-live="polite">27.0°</b>. <span id="dSay">Sweat is struggling.</span></p>
-      <p class="dial-hint"><span>Drag either number, or use the arrow keys.</span> <button class="link" id="dReset" type="button" hidden>Back to now</button></p>
-    </div>
     <div class="act">
-    <p class="tag">Heat index says how hot it feels. <strong>Wet-bulb temperature</strong> says whether sweat can still cool you. Past 31&nbsp;°C, even healthy adults at rest start to overheat.</p>
+    <p class="tag">Live wet-bulb: whether sweat can still cool you.</p>
     <form id="find" autocomplete="off">
       <input type="search" id="q" placeholder="Search any city" aria-label="Search any city">
       <button class="go" type="submit">Forecast</button>
@@ -249,5 +246,6 @@
 <script type="importmap">{"imports":{"three/webgpu":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.webgpu.js","three/tsl":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.tsl.js"}}</script>
 <script type="module" src="earth.js"></script>
 <script type="module" src="rise.js"></script>
+<script type="module" src="air.js"></script>
 </body>
 </html>
