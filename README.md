@@ -2,7 +2,7 @@
 
 Live wet-bulb heat risk for any city: the measure of whether sweat can still cool the human body.
 
-Live site: https://heatguard-kartikeya-lathi.vercel.app
+Live site: https://heatguard-five-livid.vercel.app
 
 Devpost: https://devpost.com/software/heatguard-84adhc
 
